@@ -1,4 +1,5 @@
 import { HandLandmarker } from '@mediapipe/tasks-vision';
+import { getGraphicsInfo } from './graphics.js';
 
 // MediaPipe Hand Landmarker finds up to 2 hands in a video frame and returns
 // 21 landmarks per hand (wrist, knuckles, finger joints and fingertips).
@@ -37,19 +38,33 @@ async function createTracker() {
     minTrackingConfidence: 0.5,
   });
 
+  // A software graphics renderer makes the GPU path far slower than plain
+  // CPU, so only try the GPU when there is a real graphics card behind it.
+  const graphics = getGraphicsInfo();
   let landmarker;
-  let delegate = 'GPU';
+  let delegate = graphics.software ? 'CPU' : 'GPU';
   try {
-    landmarker = await HandLandmarker.createFromOptions(FILESET, options('GPU'));
+    landmarker = await HandLandmarker.createFromOptions(FILESET, options(delegate));
   } catch (err) {
+    if (delegate === 'CPU') throw err;
     console.warn('GPU hand tracking unavailable, falling back to CPU.', err);
     delegate = 'CPU';
     landmarker = await HandLandmarker.createFromOptions(FILESET, options('CPU'));
   }
 
-  let lastTimestamp = 0;
+  // The very first detection compiles the model's GPU programs, which can
+  // freeze the page for a few seconds. Do it now, on a blank image, while the
+  // loading message is showing, instead of on your first camera frame.
+  const blank = document.createElement('canvas');
+  blank.width = 256;
+  blank.height = 144;
+  blank.getContext('2d').fillRect(0, 0, blank.width, blank.height);
+  landmarker.detectForVideo(blank, 1);
+
+  let lastTimestamp = 1;
   return {
     delegate,
+    graphics,
     // MediaPipe requires strictly increasing timestamps in VIDEO mode.
     detect(video, timestampMs) {
       lastTimestamp = Math.max(timestampMs, lastTimestamp + 1);

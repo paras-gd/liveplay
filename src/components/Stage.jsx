@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getInstrument } from '../data/instruments.js';
 import { requestCamera, stopCamera } from '../vision/camera.js';
 import { getHandTracker } from '../vision/handTracker.js';
+import { getGraphicsInfo } from '../vision/graphics.js';
 import { coverTransform, toViewHands } from '../vision/coords.js';
 import { drawHands } from '../vision/drawHands.js';
 import { unlockAudio, isAudioRunning } from '../audio/engine.js';
@@ -29,8 +30,9 @@ export default function Stage({ instrumentId, onExit }) {
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [tracker, setTracker] = useState('loading');
   const [panelDismissed, setPanelDismissed] = useState(false);
-  const [stats, setStats] = useState({ hands: 0, fps: 0 });
+  const [stats, setStats] = useState(EMPTY_STATS);
   const [audioOn, setAudioOn] = useState(isAudioRunning);
+  const [perfOpen, setPerfOpen] = useState(false);
 
   // 1. Camera: ask for the webcam and attach it to the <video>.
   useEffect(() => {
@@ -84,10 +86,12 @@ export default function Stage({ instrumentId, onExit }) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
+    // Without a graphics card every canvas pixel costs CPU time, so draw at 1x.
+    const maxDpr = getGraphicsInfo().software ? 1 : 2;
 
     // Match the canvas's pixel buffer to its size on screen (sharp on retina).
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const { clientWidth: width, clientHeight: height } = canvas;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -102,11 +106,27 @@ export default function Stage({ instrumentId, onExit }) {
       if (!cancelled) instrumentRef.current = module.create();
     });
 
-    let hands = [];
+    // Which camera frames are new? A live camera's video.currentTime keeps
+    // ticking between frames, so it can't tell us. requestVideoFrameCallback
+    // can: the browser calls it once for every new frame the camera delivers.
+    // The screen usually redraws at 60 fps and a webcam sends 30, so without
+    // this we'd detect every frame twice, and the strike detector would read
+    // the repeat as your hand stopping dead.
+    const canWatchFrames = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+    let watching = false;
+    let watchHandle = 0;
+    let newFrame = false;
     let lastVideoTime = -1;
-    let detections = 0;
-    let statsSince = performance.now();
+
+    let hands = [];
     let warned = false;
+    const meter = createMeter();
+
+    const onVideoFrame = () => {
+      watching = false;
+      newFrame = true;
+      meter.cameraFrames++;
+    };
 
     const frame = () => {
       raf = requestAnimationFrame(frame);
@@ -116,11 +136,21 @@ export default function Stage({ instrumentId, onExit }) {
       const handTracker = trackerRef.current;
       const live = video.srcObject && video.readyState >= 2 && video.videoWidth > 0;
 
+      if (live && canWatchFrames && !watching) {
+        watchHandle = video.requestVideoFrameCallback(onVideoFrame);
+        watching = true;
+      }
+      const hasNewFrame = canWatchFrames ? newFrame : video.currentTime !== lastVideoTime;
+
       // Only run detection when the camera has produced a new frame.
-      if (handTracker && live && video.currentTime !== lastVideoTime) {
+      if (handTracker && live && hasNewFrame) {
+        newFrame = false;
         lastVideoTime = video.currentTime;
         try {
+          const started = performance.now();
           const result = handTracker.detect(video, now);
+          meter.detectMs += performance.now() - started;
+          meter.detections++;
           const transform = coverTransform(
             video.videoWidth,
             video.videoHeight,
@@ -129,7 +159,6 @@ export default function Stage({ instrumentId, onExit }) {
           );
           hands = toViewHands(result, transform);
           instrument?.update(hands, now, view);
-          detections++;
         } catch (err) {
           if (!warned) console.error('Hand detection error', err);
           warned = true;
@@ -138,18 +167,18 @@ export default function Stage({ instrumentId, onExit }) {
         hands = [];
       }
 
+      const drawStarted = performance.now();
       ctx.clearRect(0, 0, view.width, view.height);
       instrument?.draw(ctx, now, view);
       drawHands(ctx, hands);
       instrument?.drawOverlay?.(ctx, now, view);
+      meter.drawMs += performance.now() - drawStarted;
+      meter.screenFrames++;
 
       // Twice a second, publish stats for the HUD.
-      if (now - statsSince >= 500) {
-        const fps = Math.round((detections * 1000) / (now - statsSince));
-        const count = hands.length;
-        detections = 0;
-        statsSince = now;
-        setStats((s) => (s.hands === count && s.fps === fps ? s : { hands: count, fps }));
+      if (now - meter.since >= 500) {
+        const next = meter.read(now, hands.length, canWatchFrames);
+        setStats((s) => (sameStats(s, next) ? s : next));
         setAudioOn(isAudioRunning());
       }
     };
@@ -158,6 +187,7 @@ export default function Stage({ instrumentId, onExit }) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      if (watching) video.cancelVideoFrameCallback(watchHandle);
       observer.disconnect();
       instrumentRef.current?.dispose();
       instrumentRef.current = null;
@@ -197,9 +227,20 @@ export default function Stage({ instrumentId, onExit }) {
   const handsText =
     stats.hands === 0 ? 'No hands in view' : stats.hands === 1 ? '1 hand' : '2 hands';
 
+  const graphics = getGraphicsInfo();
+  const problems = tracking ? findProblems(stats, graphics) : [];
+  const problemKey = problems.map((p) => p.id).join();
+
+  // Open the performance panel by itself when something new is holding
+  // tracking back, so you see the fix without having to look for it.
+  useEffect(() => {
+    if (problemKey) setPerfOpen(true);
+  }, [problemKey]);
+
   return (
     <div className="stage" style={{ '--enamel': `var(--enamel-${meta.id})` }}>
       <video ref={videoRef} className="stage-video" playsInline muted aria-hidden="true" />
+      <div className="stage-shade" aria-hidden="true" />
       <div className="stage-backdrop" data-camera={camera} aria-hidden="true" />
       <canvas
         ref={canvasRef}
@@ -222,9 +263,30 @@ export default function Stage({ instrumentId, onExit }) {
         </div>
         <div className="stage-meters">
           {tracking && <span className="chip">{handsText}</span>}
-          {tracking && <span className="chip">{stats.fps} fps</span>}
+          {tracking && (
+            <button
+              type="button"
+              className="chip chip-button"
+              data-warn={problems.length > 0 || undefined}
+              aria-expanded={perfOpen}
+              aria-controls="perf-panel"
+              aria-label={`${stats.trackFps} fps. Performance details`}
+              onClick={() => setPerfOpen((open) => !open)}
+            >
+              {stats.trackFps} fps
+            </button>
+          )}
         </div>
       </header>
+
+      {tracking && perfOpen && (
+        <PerfPanel
+          stats={stats}
+          runsOn={trackerRef.current?.delegate === 'GPU' ? graphics.renderer : 'CPU only'}
+          problems={problems}
+          onHide={() => setPerfOpen(false)}
+        />
+      )}
 
       {!panelDismissed && (
         <StatusPanel
@@ -246,6 +308,124 @@ export default function Stage({ instrumentId, onExit }) {
         <p className="stage-hint-alt">No camera? Click the pads or press keys 1 to 8.</p>
       </footer>
     </div>
+  );
+}
+
+const EMPTY_STATS = {
+  hands: 0,
+  trackFps: 0,
+  cameraFps: null,
+  screenFps: 0,
+  detectMs: 0,
+  drawMs: 0,
+  cameraSlow: false,
+  trackingSlow: false,
+};
+
+// Counts what happens in the render loop and turns it into per-second rates.
+function createMeter() {
+  let slowCameraReads = 0;
+  let slowTrackingReads = 0;
+  const meter = {
+    since: performance.now(),
+    cameraFrames: 0,
+    detections: 0,
+    screenFrames: 0,
+    detectMs: 0,
+    drawMs: 0,
+    read(now, hands, knowsCameraRate) {
+      const seconds = (now - meter.since) / 1000;
+      const cameraFps = knowsCameraRate ? Math.round(meter.cameraFrames / seconds) : null;
+      const detectMs = meter.detections ? Math.round(meter.detectMs / meter.detections) : 0;
+      const trackFps = Math.round(meter.detections / seconds);
+      // Tracking is behind when it skips camera frames (or, if we can't count
+      // camera frames, when one detection takes longer than a 24 fps frame).
+      const behind = cameraFps === null ? detectMs > 42 : cameraFps > 0 && trackFps < cameraFps * 0.8;
+      // Only call something slow once it has stayed slow for two seconds.
+      slowCameraReads = cameraFps > 0 && cameraFps < 20 ? slowCameraReads + 1 : 0;
+      slowTrackingReads = behind ? slowTrackingReads + 1 : 0;
+      const stats = {
+        hands,
+        trackFps,
+        cameraFps,
+        screenFps: Math.round(meter.screenFrames / seconds),
+        detectMs,
+        drawMs: meter.screenFrames ? Math.round((meter.drawMs / meter.screenFrames) * 10) / 10 : 0,
+        cameraSlow: slowCameraReads >= 4,
+        trackingSlow: slowTrackingReads >= 4,
+      };
+      Object.assign(meter, {
+        since: now,
+        cameraFrames: 0,
+        detections: 0,
+        screenFrames: 0,
+        detectMs: 0,
+        drawMs: 0,
+      });
+      return stats;
+    },
+  };
+  return meter;
+}
+
+function sameStats(a, b) {
+  return Object.keys(b).every((key) => a[key] === b[key]);
+}
+
+// Things that make tracking slow, each with what to do about it.
+function findProblems(stats, graphics) {
+  const problems = [];
+  if (graphics.software) {
+    problems.push({
+      id: 'software',
+      text: 'Your browser is drawing without the graphics card, which slows everything down. In Chrome, open Settings, then System, turn on “Use graphics acceleration when available”, and relaunch.',
+    });
+  }
+  if (stats.cameraSlow) {
+    problems.push({
+      id: 'camera',
+      text: `Your camera is sending only ${stats.cameraFps} frames a second. Webcams slow down in dim light to take brighter pictures, so turning on a light or facing a window usually fixes it.`,
+    });
+  }
+  if (stats.trackingSlow && !graphics.software) {
+    problems.push({
+      id: 'tracking',
+      text: `Finding your hands takes ${stats.detectMs} ms per frame on this computer, so some camera frames are skipped. Close other tabs and apps, and plug in the charger if you’re on battery.`,
+    });
+  }
+  return problems;
+}
+
+function PerfPanel({ stats, runsOn, problems, onHide }) {
+  const rows = [
+    ['Camera', stats.cameraFps === null ? 'Unknown' : `${stats.cameraFps} fps`],
+    ['Hand tracking', `${stats.trackFps} fps, ${stats.detectMs} ms each`],
+    ['Drawing', `${stats.screenFps} fps, ${stats.drawMs} ms each`],
+    ['Runs on', runsOn],
+  ];
+  return (
+    <section id="perf-panel" className="perf-panel" aria-label="Performance">
+      <dl>
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {problems.length > 0 ? (
+        problems.map((p) => (
+          <p key={p.id} className="perf-problem">
+            {p.text}
+          </p>
+        ))
+      ) : stats.cameraFps > 0 ? (
+        <p className="perf-ok">Hand tracking is keeping up with your camera.</p>
+      ) : null}
+      <button type="button" className="btn-quiet perf-hide" onClick={onHide}>
+        Hide
+      </button>
+    </section>
   );
 }
 

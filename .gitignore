@@ -8,3 +8,4 @@ Thumbs.db
 
 # Copied from node_modules by scripts/copy-mediapipe.mjs (14 MB, regenerated on install)
 public/mediapipe/
+.cache/

@@ -10,13 +10,13 @@ export const INSTRUMENTS = [
     id: 'drums',
     name: 'Drum kit',
     ink: 'dark',
-    blurb: 'Strike down onto the pads',
+    blurb: 'Touch a drum with a fingertip to play it',
     knobs: [
       ['kit', -35],
       ['room', 40],
     ],
     howTo:
-      'Point a finger like a drumstick and strike down onto a pad. Faster strikes play louder.',
+      'Move a fingertip onto a drum to play it. Move faster for a harder hit. To repeat a drum, lift your finger and tap down again.',
     playable: true,
     load: () => import('../instruments/drums/index.js'),
   },

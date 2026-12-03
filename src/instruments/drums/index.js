@@ -1,7 +1,7 @@
-import { createStrikeDetector } from '../../vision/strikeDetector.js';
-import { createPads, layoutPads, findPad } from './layout.js';
+import { createPads, layoutKit, findPad } from './layout.js';
+import { createTouchTracker } from './touch.js';
 import { createDrumSounds } from './sounds.js';
-import { drawPads, drawSticks, drawMisses } from './draw.js';
+import { drawKit, drawFingertips } from './draw.js';
 
 // The drum kit instrument.
 //
@@ -19,16 +19,16 @@ const TRAIL_LENGTH = 8;
 export function create() {
   const pads = createPads();
   const sounds = createDrumSounds();
-  const strikes = createStrikeDetector();
+  const touch = createTouchTracker();
   const trails = new Map(); // hand key -> recent fingertip positions
-  const misses = [];
+  let kit = null;
   let laidOutFor = '';
 
-  // Recompute pad positions whenever the screen size changes.
+  // Recompute positions whenever the screen size changes.
   function fit(view) {
     const size = `${view.width}x${view.height}`;
     if (size === laidOutFor) return;
-    layoutPads(pads, view);
+    kit = layoutKit(pads, view);
     laidOutFor = size;
   }
 
@@ -51,13 +51,10 @@ export function create() {
         if (trail.length > TRAIL_LENGTH) trail.shift();
         trails.set(hand.key, trail);
 
-        const strike = strikes.update(hand.key, tip.x, tip.y, now, view.height);
-        if (!strike) continue;
-        const pad = findPad(pads, strike.x, strike.y);
-        if (pad) hit(pad, strike.strength, now);
-        else misses.push({ x: strike.x, y: strike.y, time: now });
+        const contact = touch.update(hand.key, tip.x, tip.y, now, pads, view.height);
+        if (contact) hit(contact.pad, contact.strength, now);
       }
-      strikes.forgetExcept(seen);
+      touch.forgetExcept(seen);
       for (const [key, trail] of trails) {
         if (!seen.includes(key) && now - trail[trail.length - 1].time > 300) trails.delete(key);
       }
@@ -65,12 +62,11 @@ export function create() {
 
     draw(ctx, now, view) {
       fit(view);
-      drawPads(ctx, pads, now);
+      drawKit(ctx, pads, kit, now, touch.touchedPads());
     },
 
     drawOverlay(ctx, now) {
-      drawMisses(ctx, misses, now);
-      drawSticks(ctx, trails, now);
+      drawFingertips(ctx, trails, now);
     },
 
     pointerDown(x, y, now, view) {

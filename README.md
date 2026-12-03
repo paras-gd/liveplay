@@ -8,7 +8,7 @@ controller, and your video never leaves your device.
 
 | Instrument      | How you play it                                         | Status        |
 | --------------- | ------------------------------------------------------- | ------------- |
-| Drum kit        | Strike down onto the pads with your index fingers       | Playable      |
+| Drum kit        | Touch the drums with your index fingertips              | Playable      |
 | Electric guitar | One hand picks the chord, the other strums; amp knobs   | Next          |
 | Acoustic guitar | Number of raised fingers picks the chord                | Planned       |
 | Violin          | Bow side to side, hand height sets the note             | Planned       |
@@ -35,7 +35,7 @@ webcam ─▶ <video> ─▶ MediaPipe Hand Landmarker ─▶ 21 points per hand
                                                        │
                        mirror + map to screen pixels ◀─┘
                                      │
-                     instrument logic (e.g. strike detector)
+                     instrument logic (e.g. touching a drum)
                           │                       │
                  Tone.js synthesizers      <canvas> drawing
                           │                       │
@@ -64,10 +64,12 @@ src/
     camera.js              webcam access
     handTracker.js         MediaPipe wrapper
     coords.js              landmark → screen pixel mapping
-    strikeDetector.js      "did the finger just hit something?"
+    graphics.js            is the browser using the graphics card?
     drawHands.js           hand skeleton overlay
   audio/engine.js          shared low-latency audio engine
-  instruments/drums/       the drum kit: layout, sounds, drawing
+  instruments/drums/       the drum kit: layout, touch, sounds, drawing
+public/sounds/drums/       recorded drum samples (MP3)
+scripts/                   MediaPipe copy step, drum sample builder
 docs/learn/                notes explaining each build step
 ```
 
@@ -76,3 +78,9 @@ docs/learn/                notes explaining each build step
 Each build step has a write-up explaining how it works:
 
 1. [Hand tracking and a playable drum kit](docs/learn/01-hand-tracking-and-drums.md)
+
+## Credits
+
+Drum sounds are from [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) by
+Versilian Studios and Karoryfer Samples, released into the public domain (CC0).
+`scripts/make-drum-samples.mjs` shows exactly how the MP3s were made from it.

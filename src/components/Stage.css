@@ -14,7 +14,14 @@
   height: 100%;
   object-fit: cover;
   transform: scaleX(-1);
-  filter: brightness(0.78) saturate(0.85) contrast(1.05);
+}
+
+/* Dims the video. A see-through layer costs far less per frame than a CSS
+   filter on the video, which matters when the browser has no graphics card. */
+.stage-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(16 17 21 / 0.24);
 }
 
 /* Shown instead of the video while the camera is off */
@@ -117,6 +124,85 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.chip-button {
+  cursor: pointer;
+}
+
+.chip-button:hover,
+.chip-button[aria-expanded='true'] {
+  border-color: rgb(241 236 226 / 0.45);
+}
+
+/* Same red LED as the pedals, lit when something is slowing tracking down */
+.chip-button[data-warn]::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--led-on);
+  box-shadow: 0 0 6px 1px rgb(255 74 61 / 0.7);
+  vertical-align: 1px;
+}
+
+/* Performance details, under the fps chip */
+.perf-panel {
+  position: absolute;
+  top: 62px;
+  right: 20px;
+  width: min(340px, calc(100% - 32px));
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  background: rgb(28 30 36 / 0.92);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  font-size: var(--step--1);
+}
+
+.perf-panel dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.perf-panel dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.perf-panel dt {
+  color: var(--ink-soft);
+}
+
+.perf-panel dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.perf-problem,
+.perf-ok {
+  margin: 12px 0 0;
+  line-height: 1.45;
+}
+
+.perf-problem {
+  padding-left: 10px;
+  border-left: 3px solid var(--led-on);
+}
+
+.perf-ok {
+  color: var(--ink-soft);
+}
+
+.perf-panel .perf-hide {
+  margin-top: 12px;
+  padding: 5px 12px;
+  font-size: var(--step--1);
 }
 
 /* Loading: a knob sweeping back and forth */
@@ -277,6 +363,12 @@
   .stage-meters {
     grid-column: 1 / -1;
     justify-self: start;
+  }
+  .perf-panel {
+    top: 100px;
+    left: 16px;
+    right: 16px;
+    width: auto;
   }
   .sound-gate {
     top: 110px;

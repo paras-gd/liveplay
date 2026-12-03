@@ -70,35 +70,79 @@ The loop deliberately keeps its data in **refs and local variables, not React st
 state 60 times a second would re-render the whole component each time. React only handles slow
 things: status messages and the hand count, which update twice a second.
 
-## 5. Turning motion into drum hits
+### Lesson: knowing when a camera frame is new
 
-This is the "computer vision → music" part: `src/vision/strikeDetector.js`.
+The screen redraws about 60 times a second, but a webcam usually sends 30 frames (fewer in dim
+light). The first version checked `video.currentTime` to spot new frames. On a live camera that
+clock keeps ticking *between* frames, so every frame was detected twice. The repeat looked like
+the finger had stopped dead, so the strike detector fired at the start of the swing: in a test,
+the hit landed 147 px above where the finger stopped, often on the wrong drum.
 
-A real drumstick swings down fast and **stops dead** on the drum. So for each hand we track:
+The fix is `video.requestVideoFrameCallback()`, which the browser calls once per new camera frame.
+Detection runs only then; drawing still runs every screen frame.
 
-1. **Speed downward**, measured in screen-heights per second so it feels the same on any screen.
-2. When speed goes above `swingSpeed` (1.2), the hand is **armed**. We remember the peak speed.
-3. When speed suddenly drops (below 40% of the peak), the swing has **landed**. We fire a hit at
-   that spot.
-4. The **peak speed sets the volume**: a gentle tap is quiet, a hard strike is loud.
-5. A short **cooldown** (90 ms) stops a single hit from bouncing into two.
+### Lesson: measure before you optimise
 
-Why not "finger enters the pad = hit"? Because then moving your hand across the kit would play
-every drum it passes over. Looking for the swing-and-stop means only real strikes count.
+Click the **fps** chip on the play screen to see where the time goes:
 
-`src/instruments/drums/layout.js` then finds which pad is under the hit. The hit area is taller
-than the drawing because judging height in mid-air is hard.
+| Row           | What it means                                                         |
+| ------------- | --------------------------------------------------------------------- |
+| Camera        | Frames your webcam delivers. Under 20 usually means the room is dark. |
+| Hand tracking | Frames MediaPipe processed, and how long each took.                   |
+| Drawing       | Screen frames, and how long the canvas drawing took.                  |
+| Runs on       | Your graphics card, or "CPU only".                                    |
 
-## 6. Sound: synthesis and latency
+If Chrome's graphics acceleration is off, WebGL still works but runs in software and everything
+gets several times slower. `src/vision/graphics.js` checks for that: tracking then runs on the CPU
+instead, and the canvas draws at 1x. The very first detection also compiles the model's GPU
+programs (about 3 seconds on an Intel laptop), so the tracker does it once on a blank image while
+the loading message is up.
 
-`src/instruments/drums/sounds.js` builds every drum from synthesizers, with no audio files:
+## 5. Turning touches into drum hits
 
-| Drum           | Built from                                                     |
-| -------------- | -------------------------------------------------------------- |
-| Kick, toms     | `MembraneSynth`: a sine wave whose pitch drops fast ("boom")   |
-| Snare          | White noise through a high-pass filter + a short thump         |
-| Hi-hat         | Very short white noise, filtered high                          |
-| Crash, ride    | `MetalSynth` (clashing metallic tones) + filtered noise        |
+This is the "computer vision → music" part: `src/instruments/drums/touch.js`.
+
+**First attempt: real strikes.** A drumstick swings down fast and stops dead on the drum, so the
+first version looked for exactly that: high downward speed, then a sudden stop. In practice it
+missed most hits. At 30 camera frames a second, a quick strike is only 2 or 3 frames long, and
+the tracker smooths the fingertip a little, so the "stop" was often invisible.
+
+**What works: touching.** A pad plays the moment a fingertip moves onto it. The camera sees *where*
+your finger is much more reliably than *how* it moved. The details that make it feel right:
+
+1. **Only on entry.** Resting a finger on a drum doesn't repeat it.
+2. **Hysteresis.** To leave a pad you must move 20% past its edge, so tracking jitter right on
+   the edge doesn't play it again and again.
+3. **No hits on arrival.** When a hand first appears over a drum, it isn't played.
+4. **Speed sets the volume.** How fast the finger moved onto the pad sets how hard the hit is.
+5. **Lift and tap.** To repeat a drum without leaving it, lift your finger a little and tap
+   down. This uses the old swing-and-stop idea, but only as a bonus on top of touching.
+
+`src/instruments/drums/layout.js` decides which pad is under a finger. The kit is one compact
+block, drawn back to front; hit-testing goes front to back, so where pieces overlap, the one in
+front plays. Cymbal hit areas are taller than their drawing, because judging height in mid-air is
+hard.
+
+## 6. Sound: real recordings
+
+The drums play recordings of a real acoustic kit,
+[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) by Versilian Studios and
+Karoryfer Samples. It's public domain (CC0), so anyone may use it for anything.
+
+`scripts/make-drum-samples.mjs` builds the 21 small MP3s in `public/sounds/drums` (480 KB in
+total):
+
+- **Three strengths per drum.** A real drum hit harder doesn't just get louder, its tone changes.
+  So each drum has a soft, medium and hard recording, and `sounds.js` picks one by how fast your
+  finger moved.
+- **Several microphones, mixed.** The kit was recorded with a kick mic, a snare mic and overhead
+  mics. The script mixes them like the kit's own "full kit" preset, using ffmpeg.
+- **No dead air.** MP3 files can start with a few milliseconds of silence, which you'd hear as
+  lag. `sounds.js` finds where each sound really starts and plays from there.
+
+Until the files load (or if they can't), `synth.js` plays synthesized drums instead: a
+`MembraneSynth` (a sine wave whose pitch drops fast) for kick and toms, filtered noise for snare
+and hi-hat, and a `MetalSynth` for cymbals.
 
 All instruments plug into one master bus in `src/audio/engine.js`:
 **compressor → reverb → limiter → speakers**.
@@ -121,11 +165,13 @@ flipping `playable: true` in `src/data/instruments.js`.
 
 Small changes that teach a lot:
 
-1. **Change the feel.** In `strikeDetector.js`, lower `swingSpeed` to `0.8` to make soft hits
-   count, or raise it to make the kit less sensitive.
-2. **Move the kit.** In `layout.js`, change a pad's `x`, `y` or `r` and watch it move live.
-3. **Add a cowbell.** Add a pad to `PADS` in `layout.js` (give it `key: '9'`), then add a
-   `cowbell` voice in `sounds.js`. Hint: a `MetalSynth` with a short decay around 800 Hz.
+1. **Change the feel.** In `touch.js`, change `exitScale` to `1.05` and rest a finger on a
+   drum's edge to see why the margin is there. Or raise `fullSpeed` so you must move faster to
+   play loud.
+2. **Move the kit.** In `layout.js`, change a piece's `u`, `v` or `r` and watch it move live.
+3. **Add a cowbell.** Virtuosity Drums includes a cowbell (`Samples/perc/oh/cowbell`). Add it to
+   `make-drum-samples.mjs`, add a piece with `key: '9'` in `layout.js`, and map it in
+   `sounds.js`.
 4. **Use a different finger.** In `drums/index.js`, change `INDEX_TIP = 8` to `12` (middle
    fingertip).
 
