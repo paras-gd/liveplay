@@ -1,0 +1,10 @@
+node_modules
+dist
+.vite
+*.local
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# Copied from node_modules by scripts/copy-mediapipe.mjs (14 MB, regenerated on install)
+public/mediapipe/

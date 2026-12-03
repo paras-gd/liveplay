@@ -1,0 +1,37 @@
+/* Design tokens: every colour, font and size the UI uses lives here.
+   Components read these variables instead of hard-coding values. */
+:root {
+  /* Stage and board */
+  --floor: #1c1e24; /* stage floor around the board */
+  --board: #2b2e35; /* pedalboard surface (velcro) */
+  --rail: #8c939c; /* aluminium frame */
+  --rail-deep: #5d636c;
+  --cable: #121316;
+
+  /* Ink */
+  --ink: #f1ece2; /* warm silkscreen white */
+  --ink-soft: #b9b4bf;
+  --ink-dark: #1e1b16;
+  --focus: #f1ece2;
+
+  /* Pedal parts */
+  --led-on: #ff4a3d;
+  --led-off: #4b2522;
+  --tape: #e8dfc4;
+
+  /* One enamel colour per instrument */
+  --enamel-drums: #e2a52b;
+  --enamel-electric: #c9253b;
+  --enamel-acoustic: #2f8a5e;
+  --enamel-violin: #6c4ba6;
+  --enamel-flute: #c3cad2;
+
+  /* Type */
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --font-body: 'Instrument Sans', system-ui, sans-serif;
+  --step--1: 0.8125rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-3: clamp(1.5rem, 2.4vw, 2.125rem);
+  --step-5: clamp(4rem, 10vw, 8.5rem);
+}
