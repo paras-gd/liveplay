@@ -81,15 +81,33 @@ the hit landed 147 px above where the finger stopped, often on the wrong drum.
 The fix is `video.requestVideoFrameCallback()`, which the browser calls once per new camera frame.
 Detection runs only then; drawing still runs every screen frame.
 
+### Lesson: smooth on screen, even at 30 camera frames
+
+Most laptop webcams top out at 30 frames a second (check yours: `ffmpeg -list_options true -f
+dshow -i video="Your Camera"`). Hand tracking can't run faster than the camera, but the screen
+redraws 60 to 144 times a second. Drawing the last tracked position until the next one arrives
+makes hands jump 30 times a second.
+
+`src/vision/handSmoother.js` fixes that for drawing:
+
+- A **1€ filter** removes the few pixels of wobble in tracked points. It smooths strongly when a
+  hand is still and hardly at all when it moves fast, so it doesn't lag.
+- Between camera frames, each point is **predicted** along its recent motion, at most 40 ms ahead.
+
+In a simulation with a 30 fps camera and a 144 Hz screen, wobble dropped from 2.3 px to 0.9 px,
+and a fast-moving fingertip moved evenly on every screen frame instead of jumping on one frame in
+five. Drums still react to the raw positions, so a prediction can never play a drum by mistake.
+
 ### Lesson: measure before you optimise
 
-Click the **fps** chip on the play screen to see where the time goes:
+The **fps** chip on the play screen shows the screen's frame rate: how smoothly you see things
+move. Click it to see where the time goes:
 
 | Row           | What it means                                                         |
 | ------------- | --------------------------------------------------------------------- |
+| Screen        | Frames drawn per second, and how long drawing one took.               |
 | Camera        | Frames your webcam delivers. Under 20 usually means the room is dark. |
 | Hand tracking | Frames MediaPipe processed, and how long each took.                   |
-| Drawing       | Screen frames, and how long the canvas drawing took.                  |
 | Runs on       | Your graphics card, or "CPU only".                                    |
 
 If Chrome's graphics acceleration is off, WebGL still works but runs in software and everything

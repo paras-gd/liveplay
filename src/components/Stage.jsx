@@ -5,6 +5,7 @@ import { getHandTracker } from '../vision/handTracker.js';
 import { getGraphicsInfo } from '../vision/graphics.js';
 import { coverTransform, toViewHands } from '../vision/coords.js';
 import { drawHands } from '../vision/drawHands.js';
+import { createHandSmoother } from '../vision/handSmoother.js';
 import { unlockAudio, isAudioRunning } from '../audio/engine.js';
 import './Stage.css';
 
@@ -121,6 +122,8 @@ export default function Stage({ instrumentId, onExit }) {
     let hands = [];
     let warned = false;
     const meter = createMeter();
+    // Draws hands smoothly at the screen's rate between 30 fps camera frames.
+    const smoother = createHandSmoother();
 
     const onVideoFrame = () => {
       watching = false;
@@ -158,6 +161,9 @@ export default function Stage({ instrumentId, onExit }) {
             view.height,
           );
           hands = toViewHands(result, transform);
+          smoother.update(hands, now);
+          // Instruments react to the raw tracked positions, not the
+          // predicted ones, so a prediction can't play a drum by mistake.
           instrument?.update(hands, now, view);
         } catch (err) {
           if (!warned) console.error('Hand detection error', err);
@@ -166,12 +172,13 @@ export default function Stage({ instrumentId, onExit }) {
       } else if (!live) {
         hands = [];
       }
+      const shownHands = live ? smoother.predict(now) : [];
 
       const drawStarted = performance.now();
       ctx.clearRect(0, 0, view.width, view.height);
       instrument?.draw(ctx, now, view);
-      drawHands(ctx, hands);
-      instrument?.drawOverlay?.(ctx, now, view);
+      drawHands(ctx, shownHands);
+      instrument?.drawOverlay?.(ctx, now, view, shownHands);
       meter.drawMs += performance.now() - drawStarted;
       meter.screenFrames++;
 
@@ -270,10 +277,10 @@ export default function Stage({ instrumentId, onExit }) {
               data-warn={problems.length > 0 || undefined}
               aria-expanded={perfOpen}
               aria-controls="perf-panel"
-              aria-label={`${stats.trackFps} fps. Performance details`}
+              aria-label={`${stats.screenFps} fps. Performance details`}
               onClick={() => setPerfOpen((open) => !open)}
             >
-              {stats.trackFps} fps
+              {stats.screenFps} fps
             </button>
           )}
         </div>
@@ -384,7 +391,7 @@ function findProblems(stats, graphics) {
   if (stats.cameraSlow) {
     problems.push({
       id: 'camera',
-      text: `Your camera is sending only ${stats.cameraFps} frames a second. Webcams slow down in dim light to take brighter pictures, so turning on a light or facing a window usually fixes it.`,
+      text: `Your camera is sending only ${stats.cameraFps} ${stats.cameraFps === 1 ? 'frame' : 'frames'} a second. Webcams slow down in dim light to take brighter pictures, so turning on a light or facing a window usually fixes it.`,
     });
   }
   if (stats.trackingSlow && !graphics.software) {
@@ -398,9 +405,9 @@ function findProblems(stats, graphics) {
 
 function PerfPanel({ stats, runsOn, problems, onHide }) {
   const rows = [
+    ['Screen', `${stats.screenFps} fps, ${stats.drawMs} ms to draw`],
     ['Camera', stats.cameraFps === null ? 'Unknown' : `${stats.cameraFps} fps`],
     ['Hand tracking', `${stats.trackFps} fps, ${stats.detectMs} ms each`],
-    ['Drawing', `${stats.screenFps} fps, ${stats.drawMs} ms each`],
     ['Runs on', runsOn],
   ];
   return (
@@ -420,7 +427,10 @@ function PerfPanel({ stats, runsOn, problems, onHide }) {
           </p>
         ))
       ) : stats.cameraFps > 0 ? (
-        <p className="perf-ok">Hand tracking is keeping up with your camera.</p>
+        <p className="perf-ok">
+          Hand tracking keeps up with every camera frame. Between frames your hands are predicted,
+          so they move at the screen’s frame rate.
+        </p>
       ) : null}
       <button type="button" className="btn-quiet perf-hide" onClick={onHide}>
         Hide

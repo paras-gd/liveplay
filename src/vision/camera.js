@@ -12,15 +12,24 @@ export async function requestCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new CameraError('unsupported', 'Camera API not available (needs https or localhost).');
   }
+  const video = {
+    facingMode: 'user',
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    frameRate: { ideal: 60, min: 24 },
+  };
   try {
+    // Many webcams offer an HD mode that only runs at 10 fps (uncompressed).
+    // Asking for at least 24 fps makes the browser pick a fast mode instead.
+    return await navigator.mediaDevices.getUserMedia({ audio: false, video });
+  } catch (err) {
+    if (err.name !== 'OverconstrainedError') throw new CameraError(codeFor(err), err.message);
+  }
+  try {
+    // This camera can't do 24 fps at all: take whatever it can do.
     return await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: {
-        facingMode: 'user',
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-        frameRate: { ideal: 60 },
-      },
+      video: { ...video, frameRate: { ideal: 60 } },
     });
   } catch (err) {
     throw new CameraError(codeFor(err), err.message);

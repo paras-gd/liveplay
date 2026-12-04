@@ -64,6 +64,7 @@ src/
     camera.js              webcam access
     handTracker.js         MediaPipe wrapper
     coords.js              landmark → screen pixel mapping
+    handSmoother.js        smooth, predicted hands for drawing at the screen's rate
     graphics.js            is the browser using the graphics card?
     drawHands.js           hand skeleton overlay
   audio/engine.js          shared low-latency audio engine

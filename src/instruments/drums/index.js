@@ -8,13 +8,15 @@ import { drawKit, drawFingertips } from './draw.js';
 // Every instrument exposes the same small interface, which the Stage calls:
 //   update(hands, now, view)   new hand positions arrived: react to them
 //   draw(ctx, now, view)       draw the instrument under the hands
-//   drawOverlay(ctx, now)      draw anything that goes over the hands
+//   drawOverlay(ctx, now, view, shownHands)
+//                              draw over the hands; shownHands are smoothed
+//                              for drawing at the screen's frame rate
 //   pointerDown(x, y, now)     mouse or touch on the canvas
 //   keyDown(key, now)          keyboard; return true if the key was used
 //   dispose()                  free audio nodes when leaving
 
 const INDEX_TIP = 8; // landmark number of the index fingertip (0 = wrist)
-const TRAIL_LENGTH = 8;
+const TRAIL_MS = 150; // how much of the fingertip's recent path to draw
 
 export function create() {
   const pads = createPads();
@@ -45,19 +47,10 @@ export function create() {
       for (const hand of hands) {
         const tip = hand.points[INDEX_TIP];
         seen.push(hand.key);
-
-        const trail = trails.get(hand.key) ?? [];
-        trail.push({ x: tip.x, y: tip.y, time: now });
-        if (trail.length > TRAIL_LENGTH) trail.shift();
-        trails.set(hand.key, trail);
-
         const contact = touch.update(hand.key, tip.x, tip.y, now, pads, view.height);
         if (contact) hit(contact.pad, contact.strength, now);
       }
       touch.forgetExcept(seen);
-      for (const [key, trail] of trails) {
-        if (!seen.includes(key) && now - trail[trail.length - 1].time > 300) trails.delete(key);
-      }
     },
 
     draw(ctx, now, view) {
@@ -65,7 +58,19 @@ export function create() {
       drawKit(ctx, pads, kit, now, touch.touchedPads());
     },
 
-    drawOverlay(ctx, now) {
+    // shownHands are the smoothed hands for this screen frame, so the
+    // fingertip glow moves at the screen's rate, not the camera's.
+    drawOverlay(ctx, now, view, shownHands = []) {
+      for (const hand of shownHands) {
+        const tip = hand.points[INDEX_TIP];
+        const trail = trails.get(hand.key) ?? [];
+        trail.push({ x: tip.x, y: tip.y, time: now });
+        trails.set(hand.key, trail);
+      }
+      for (const [key, trail] of trails) {
+        while (trail.length && now - trail[0].time > TRAIL_MS) trail.shift();
+        if (!trail.length) trails.delete(key);
+      }
       drawFingertips(ctx, trails, now);
     },
 
