@@ -6,13 +6,18 @@ import { drawKit, drawFingertips } from './draw.js';
 // The drum kit instrument.
 //
 // Every instrument exposes the same small interface, which the Stage calls:
-//   update(hands, now, view)   new hand positions arrived: react to them
+//   update(hands, now, view, face)
+//                              new hand positions arrived: react to them.
+//                              face is only tracked for instruments marked
+//                              `face: true` in data/instruments.js (the flute)
 //   draw(ctx, now, view)       draw the instrument under the hands
 //   drawOverlay(ctx, now, view, shownHands)
 //                              draw over the hands; shownHands are smoothed
 //                              for drawing at the screen's frame rate
-//   pointerDown(x, y, now)     mouse or touch on the canvas
+//   pointerDown(x, y, now)     mouse or touch on the canvas (pointerMove and
+//                              pointerUp are optional)
 //   keyDown(key, now)          keyboard; return true if the key was used
+//   keyUp(key, now)            optional: a key was let go (null: all keys)
 //   dispose()                  free audio nodes when leaving
 
 const INDEX_TIP = 8; // landmark number of the index fingertip (0 = wrist)

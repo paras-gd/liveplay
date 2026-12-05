@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { getInstrument } from '../data/instruments.js';
 import { requestCamera, stopCamera } from '../vision/camera.js';
 import { getHandTracker } from '../vision/handTracker.js';
+import { getFaceTracker } from '../vision/faceTracker.js';
 import { getGraphicsInfo } from '../vision/graphics.js';
-import { coverTransform, toViewHands } from '../vision/coords.js';
+import { coverTransform, toViewFace, toViewHands } from '../vision/coords.js';
 import { drawHands } from '../vision/drawHands.js';
 import { createHandSmoother } from '../vision/handSmoother.js';
 import { unlockAudio, isAudioRunning } from '../audio/engine.js';
@@ -12,7 +13,8 @@ import './Stage.css';
 
 // The play screen. Three things run side by side:
 //   1. the camera (a <video> element showing your webcam, mirrored)
-//   2. the hand tracker (MediaPipe, finds your hands in each video frame)
+//   2. the hand tracker (MediaPipe, finds your hands in each video frame),
+//      plus a face tracker for instruments that need your face (the flute)
 //   3. the render loop (every animation frame: detect hands → let the
 //      instrument react → draw the instrument and hands on a <canvas>)
 //
@@ -25,18 +27,22 @@ export default function Stage({ instrumentId, onExit }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const trackerRef = useRef(null);
+  const faceTrackerRef = useRef(null);
   const instrumentRef = useRef(null);
   const viewRef = useRef({ width: 0, height: 0 });
+  const panelRef = useRef(null);
 
   const [camera, setCamera] = useState('starting');
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [tracker, setTracker] = useState('loading');
+  const [faceTracker, setFaceTracker] = useState(meta.face ? 'loading' : 'off');
   const [panelDismissed, setPanelDismissed] = useState(false);
   const [stats, setStats] = useState(EMPTY_STATS);
   const [audioOn, setAudioOn] = useState(isAudioRunning);
   const [perfOpen, setPerfOpen] = useState(false);
   const [controls, setControls] = useState(null);
   const [controlValues, setControlValues] = useState({});
+  const [panelHeight, setPanelHeight] = useState(null);
 
   // 1. Camera: ask for the webcam and attach it to the <video>.
   useEffect(() => {
@@ -82,6 +88,26 @@ export default function Stage({ instrumentId, onExit }) {
       cancelled = true;
     };
   }, []);
+
+  // 2b. Face tracker, only for instruments that need it.
+  useEffect(() => {
+    if (!meta.face) return undefined;
+    let cancelled = false;
+    getFaceTracker()
+      .then((t) => {
+        if (cancelled) return;
+        faceTrackerRef.current = t;
+        setFaceTracker('ready');
+      })
+      .catch((err) => {
+        console.error('Face tracking failed to load', err);
+        if (!cancelled) setFaceTracker('failed');
+      });
+    return () => {
+      cancelled = true;
+      faceTrackerRef.current = null;
+    };
+  }, [meta]);
 
   // 3. Instrument + render loop.
   useEffect(() => {
@@ -130,6 +156,7 @@ export default function Stage({ instrumentId, onExit }) {
     let lastVideoTime = -1;
 
     let hands = [];
+    let face = null;
     let warned = false;
     const meter = createMeter();
     // Draws hands smoothly at the screen's rate between 30 fps camera frames.
@@ -172,15 +199,22 @@ export default function Stage({ instrumentId, onExit }) {
           );
           hands = toViewHands(result, transform);
           smoother.update(hands, now);
+          const faceTracker = faceTrackerRef.current;
+          if (faceTracker) {
+            const faceStarted = performance.now();
+            face = toViewFace(faceTracker.detect(video, now), transform);
+            meter.faceMs += performance.now() - faceStarted;
+          }
           // Instruments react to the raw tracked positions, not the
           // predicted ones, so a prediction can't play a drum by mistake.
-          instrument?.update(hands, now, view);
+          instrument?.update(hands, now, view, face);
         } catch (err) {
           if (!warned) console.error('Hand detection error', err);
           warned = true;
         }
       } else if (!live) {
         hands = [];
+        face = null;
       }
       const shownHands = live ? smoother.predict(now) : [];
 
@@ -194,7 +228,7 @@ export default function Stage({ instrumentId, onExit }) {
 
       // Twice a second, publish stats for the HUD.
       if (now - meter.since >= 500) {
-        const next = meter.read(now, hands.length, canWatchFrames);
+        const next = meter.read(now, hands.length, canWatchFrames, meta.face ? face !== null : null);
         setStats((s) => (sameStats(s, next) ? s : next));
         setAudioOn(isAudioRunning());
       }
@@ -211,9 +245,22 @@ export default function Stage({ instrumentId, onExit }) {
     };
   }, [meta]);
 
-  // Keyboard: Escape leaves, other keys go to the instrument (handy for
-  // testing without a camera).
+  // The hint above the control panel needs to know how tall the panel is.
   useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+    const observer = new ResizeObserver(() => setPanelHeight(panel.offsetHeight));
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [controls]);
+
+  // Keyboard: Escape leaves, other keys go to the instrument (handy for
+  // testing without a camera). Instruments can also hear keys being let go
+  // (the flute blows while you hold Space); leaving the window lets go of
+  // every key, shown as `null`.
+  useEffect(() => {
+    const onKeyUp = (e) => instrumentRef.current?.keyUp?.(e.key, performance.now());
+    const onBlur = () => instrumentRef.current?.keyUp?.(null, performance.now());
     const onKey = (e) => {
       if (e.key === 'Escape') return onExit();
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -223,7 +270,13 @@ export default function Stage({ instrumentId, onExit }) {
       if (instrumentRef.current?.keyDown(e.key, performance.now())) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
   }, [onExit]);
 
   function turnSoundOn() {
@@ -276,7 +329,10 @@ export default function Stage({ instrumentId, onExit }) {
     <div
       className="stage"
       data-controls={controls ? 'yes' : undefined}
-      style={{ '--enamel': `var(--enamel-${meta.id})` }}
+      style={{
+        '--enamel': `var(--enamel-${meta.id})`,
+        ...(panelHeight && { '--panel-height': `${panelHeight}px` }),
+      }}
     >
       <video ref={videoRef} className="stage-video" playsInline muted aria-hidden="true" />
       <div className="stage-shade" aria-hidden="true" />
@@ -305,6 +361,10 @@ export default function Stage({ instrumentId, onExit }) {
         </div>
         <div className="stage-meters">
           {tracking && <span className="chip">{handsText}</span>}
+          {tracking && faceTracker === 'ready' && (
+            <span className="chip">{stats.face ? 'Face found' : 'No face in view'}</span>
+          )}
+          {faceTracker === 'failed' && <span className="chip">Face tracking didn’t load</span>}
           {tracking && (
             <button
               type="button"
@@ -325,6 +385,7 @@ export default function Stage({ instrumentId, onExit }) {
         <PerfPanel
           stats={stats}
           runsOn={trackerRef.current?.delegate === 'GPU' ? graphics.renderer : 'CPU only'}
+          tracksFace={faceTracker === 'ready'}
           problems={problems}
           onHide={() => setPerfOpen(false)}
         />
@@ -334,6 +395,7 @@ export default function Stage({ instrumentId, onExit }) {
         <StatusPanel
           camera={camera}
           tracker={tracker}
+          faceTracker={faceTracker}
           onRetry={() => setCameraAttempt((n) => n + 1)}
           onDismiss={() => setPanelDismissed(true)}
         />
@@ -352,6 +414,7 @@ export default function Stage({ instrumentId, onExit }) {
 
       {controls && (
         <ControlPanel
+          panelRef={panelRef}
           controls={controls}
           values={controlValues}
           onChange={changeControl}
@@ -381,6 +444,8 @@ const EMPTY_STATS = {
   cameraFps: null,
   screenFps: 0,
   detectMs: 0,
+  faceMs: 0,
+  face: null,
   drawMs: 0,
   cameraSlow: false,
   trackingSlow: false,
@@ -396,8 +461,9 @@ function createMeter() {
     detections: 0,
     screenFrames: 0,
     detectMs: 0,
+    faceMs: 0,
     drawMs: 0,
-    read(now, hands, knowsCameraRate) {
+    read(now, hands, knowsCameraRate, face) {
       const seconds = (now - meter.since) / 1000;
       const cameraFps = knowsCameraRate ? Math.round(meter.cameraFrames / seconds) : null;
       const detectMs = meter.detections ? Math.round(meter.detectMs / meter.detections) : 0;
@@ -414,6 +480,8 @@ function createMeter() {
         cameraFps,
         screenFps: Math.round(meter.screenFrames / seconds),
         detectMs,
+        faceMs: meter.detections ? Math.round(meter.faceMs / meter.detections) : 0,
+        face,
         drawMs: meter.screenFrames ? Math.round((meter.drawMs / meter.screenFrames) * 10) / 10 : 0,
         cameraSlow: slowCameraReads >= 4,
         trackingSlow: slowTrackingReads >= 4,
@@ -424,6 +492,7 @@ function createMeter() {
         detections: 0,
         screenFrames: 0,
         detectMs: 0,
+        faceMs: 0,
         drawMs: 0,
       });
       return stats;
@@ -460,11 +529,12 @@ function findProblems(stats, graphics) {
   return problems;
 }
 
-function PerfPanel({ stats, runsOn, problems, onHide }) {
+function PerfPanel({ stats, runsOn, tracksFace, problems, onHide }) {
   const rows = [
     ['Screen', `${stats.screenFps} fps, ${stats.drawMs} ms to draw`],
     ['Camera', stats.cameraFps === null ? 'Unknown' : `${stats.cameraFps} fps`],
     ['Hand tracking', `${stats.trackFps} fps, ${stats.detectMs} ms each`],
+    ...(tracksFace ? [['Face tracking', `${stats.faceMs} ms each`]] : []),
     ['Runs on', runsOn],
   ];
   return (
@@ -515,7 +585,7 @@ const CAMERA_PROBLEMS = {
   },
 };
 
-function StatusPanel({ camera, tracker, onRetry, onDismiss }) {
+function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
   if (camera === 'starting') return <Loading text="Starting camera" />;
 
   const problem = CAMERA_PROBLEMS[camera];
@@ -523,7 +593,7 @@ function StatusPanel({ camera, tracker, onRetry, onDismiss }) {
     return (
       <div className="status-card" role="alert">
         <h2>{problem.title}</h2>
-        <p>{problem.body} You can still play by clicking the pads.</p>
+        <p>{problem.body} You can still play with the mouse and keys.</p>
         <div className="status-actions">
           {camera !== 'unsupported' && (
             <button type="button" className="btn-primary" onClick={onRetry}>
@@ -558,6 +628,7 @@ function StatusPanel({ camera, tracker, onRetry, onDismiss }) {
       </div>
     );
   }
+  if (faceTracker === 'loading') return <Loading text="Loading face tracking" />;
   return null;
 }
 

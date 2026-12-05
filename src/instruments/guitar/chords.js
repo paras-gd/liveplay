@@ -1,3 +1,5 @@
+import { raisedFingers } from '../../vision/fingers.js';
+
 // Chords, and reading them from the chord hand. Shared by both guitars.
 //
 // Raise 1 to 4 fingers (not counting the thumb) to pick one of four chords.
@@ -44,25 +46,8 @@ export function withCapo(chord, capo) {
   return { name, frets: chord.frets.map((fret) => (fret === null ? null : fret + capo)) };
 }
 
-// Landmark numbers: [knuckle, middle joint, tip] for index, middle, ring, pinky
-const FINGERS = [
-  [5, 6, 8],
-  [9, 10, 12],
-  [13, 14, 16],
-  [17, 18, 20],
-];
-const WRIST = 0;
-
-const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
-// Which fingers are raised? A straight finger's tip is well past its middle
-// joint, measured from the wrist; a curled finger's tip folds back toward the
-// palm. Comparing distances (not positions) works whichever way the hand is
-// turned.
-export function raisedFingers(points) {
-  const wrist = points[WRIST];
-  return FINGERS.map(([, joint, tip]) => distance(wrist, points[tip]) > distance(wrist, points[joint]) * 1.15);
-}
+// Finger reading lives in vision/fingers.js; re-exported for the guitar code.
+export { raisedFingers };
 
 // Turns the chord hand into a steady chord choice. A new finger count has to
 // be seen on two camera frames in a row before it counts, so a finger that's

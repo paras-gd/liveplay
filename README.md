@@ -12,7 +12,7 @@ controller, and your video never leaves your device.
 | Electric guitar | Raised fingers pick the chord, the other hand strums    | Playable      |
 | Acoustic guitar | Same as the electric: real guitar recordings, a capo    | Playable      |
 | Violin          | One hand's height picks the note, the other bows        | Playable      |
-| Flute           | Open your mouth to blow, fingers pick the note          | Next          |
+| Flute           | Purse your lips to blow, raised fingers pick the note   | Playable      |
 
 ## Run it locally
 
@@ -24,11 +24,13 @@ npm run dev
 ```
 
 Open http://localhost:5173 in Chrome or Edge and allow camera access. The hand-tracking model
-(about 8 MB) downloads from Google the first time you play.
+(about 8 MB) downloads from Google the first time you play, and the flute's face-tracking model
+(about 4 MB) the first time you open the flute.
 
 No camera? On the drum kit, click the pads or press keys 1 to 8. On the guitars, drag across the
 strings over the body, press 1 to 4 for chords and Space to strum. On the violin, hold the mouse
-and move it sideways to bow; its height picks the note.
+and move it sideways to bow; its height picks the note. On the flute, hold the mouse on the strip
+of notes at the top, or press 1 to 9; with a camera but no face tracking, hold Space to blow.
 
 ## How it works
 
@@ -47,6 +49,7 @@ webcam ─▶ <video> ─▶ MediaPipe Hand Landmarker ─▶ 21 points per hand
 | Part           | Tool                                                                                     |
 | -------------- | ---------------------------------------------------------------------------------------- |
 | Hand tracking  | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) |
+| Face tracking  | [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) (flute only) |
 | Sound          | [Tone.js](https://tonejs.github.io) on the Web Audio API                                 |
 | AR overlay     | HTML Canvas 2D                                                                           |
 | UI             | React 19, plain CSS with design tokens                                                   |
@@ -62,23 +65,28 @@ src/
     Pedalboard.jsx         the dashboard
     Pedal.jsx              one instrument pedal
     Stage.jsx              play screen: camera, tracking, render loop, HUD
-    ControlPanel.jsx       amp knobs, switches and presets for an instrument
+    ControlPanel.jsx       knobs, switches and presets for an instrument
   vision/
     camera.js              webcam access
-    handTracker.js         MediaPipe wrapper
+    landmarker.js          MediaPipe setup shared by the hand and face trackers
+    handTracker.js         MediaPipe Hand Landmarker: 21 points per hand
+    faceTracker.js         MediaPipe Face Landmarker: the mouth, for the flute
+    fingers.js             which fingers are raised
     coords.js              landmark → screen pixel mapping
     handSmoother.js        smooth, predicted hands for drawing at the screen's rate
     graphics.js            is the browser using the graphics card?
     drawHands.js           hand skeleton overlay
   audio/engine.js          shared low-latency audio engine
   audio/samples.js         loading recordings, finding where each sound starts
+  audio/sustain.js         held notes from recordings: looping, gliding, vibrato
   instruments/drums/       the drum kit: layout, touch, sounds, drawing
   instruments/guitar/      shared by both guitars: chords, strumming, neck, strings
   instruments/electric/    electric guitar: solid body and amp simulator
   instruments/acoustic/    acoustic guitar: recorded strings, body EQ and capo
   instruments/violin/      violin: note ladder, bow tracking, looping recorded bow strokes
-public/sounds/             recorded drum, guitar and violin samples (MP3)
-scripts/                   MediaPipe copy step, sample builders (drums, guitar, violin)
+  instruments/flute/       flute: breath from your mouth, finger-count notes
+public/sounds/             recorded drum, guitar, violin and flute samples (MP3)
+scripts/                   MediaPipe copy step, sample builders (drums, guitar, violin, flute)
 docs/learn/                notes explaining each build step
 ```
 
@@ -90,6 +98,7 @@ Each build step has a write-up explaining how it works:
 2. [Electric guitar and amp](docs/learn/02-electric-guitar-and-amp.md)
 3. [Acoustic guitar](docs/learn/03-acoustic-guitar.md)
 4. [Violin](docs/learn/04-violin.md)
+5. [Flute](docs/learn/05-flute.md)
 
 ## Credits
 
@@ -101,5 +110,6 @@ of MP3s was made from the originals.
 - Acoustic guitar: a 2017 Martin HD28 recorded by Jeff Learman for the
   [Discord SFZ GM bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank)
   (`make-guitar-samples.mjs`)
-- Violin: the solo violin of [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
-  by Versilian Studios (`make-violin-samples.mjs`)
+- Violin and flute: the solo violin and flute of
+  [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios
+  (`make-violin-samples.mjs`, `make-flute-samples.mjs`)

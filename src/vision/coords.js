@@ -39,3 +39,35 @@ export function toViewHands(result, transform) {
     };
   });
 }
+
+// Converts a FaceLandmarkerResult into what instruments need, in screen
+// pixels: where the mouth is and how big the face is, plus the expression
+// scores ("blendshapes") by name, such as scores.jawOpen. Null when there's
+// no face in view.
+const LIPS = { top: 13, bottom: 14, corner1: 61, corner2: 291 };
+const EYES = [33, 263]; // outer corners
+
+export function toViewFace(result, transform) {
+  const landmarks = result.faceLandmarks?.[0];
+  if (!landmarks) return null;
+  const at = (i) => toViewPoint(landmarks[i], transform);
+  const [top, bottom, corner1, corner2] = Object.values(LIPS).map(at);
+  const [eye1, eye2] = EYES.map(at);
+  const scores = {};
+  for (const { categoryName, score } of result.faceBlendshapes?.[0]?.categories ?? []) {
+    scores[categoryName] = score;
+  }
+  return {
+    mouth: {
+      x: (corner1.x + corner2.x) / 2,
+      y: (top.y + bottom.y) / 2,
+      width: Math.hypot(corner2.x - corner1.x, corner2.y - corner1.y),
+      gap: Math.hypot(bottom.x - top.x, bottom.y - top.y),
+    },
+    // Distance between the eyes: how big the face is on screen
+    size: Math.hypot(eye2.x - eye1.x, eye2.y - eye1.y),
+    // Head tilt (radians), from the line between the eyes
+    tilt: Math.atan2(eye1.y - eye2.y, eye1.x - eye2.x),
+    scores,
+  };
+}

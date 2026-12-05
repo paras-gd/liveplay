@@ -61,8 +61,9 @@ domain, CC0). The player bowed one long note every three or four semitones, each
 loudly. `scripts/make-violin-samples.mjs` mixes them to mono, keeps 6 seconds of each, tunes them
 exactly, and evens out their volume: 24 files, 1.5 MB.
 
-A recording lasts 6 seconds, but a violin note lasts as long as you bow. So `sound.js` keeps one
-**voice** running while you bow, and moves it around:
+A recording lasts 6 seconds, but a violin note lasts as long as you bow. So a **sustain player**
+(`src/audio/sustain.js`, which the flute shares) keeps one **voice** running while you bow, and
+moves it around:
 
 | You do                    | The voice                                                                   |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -124,10 +125,10 @@ The lesson: when a measurement looks wrong, check the measuring tool too.
    entry in `SCALES`, and an option in the violin's Scale switch in `index.js`.
 2. **Hand vibrato.** Instead of the knob, let your note hand's small sideways wobble set
    `vibrato.depth` in `sound.js`, the way a violinist rocks their fingertip.
-3. **A drone.** Start a second, quiet voice holding the scale's root note (`startVoice` in
-   `sound.js`), like a fiddler playing an open string alongside the tune.
+3. **A drone.** Create a second, quiet sustain player in `sound.js` and keep it on the scale's root
+   note, like a fiddler playing an open string alongside the tune.
 
 ## Next step
 
-The flute: blow by opening your mouth (tracked with MediaPipe's Face Landmarker), and pick notes
-with your fingers.
+[Step 5: Flute](05-flute.md): blow with your lips, tracked by a face model, and raise fingers to
+pick the note.

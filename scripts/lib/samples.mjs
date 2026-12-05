@@ -37,12 +37,13 @@ export function requireFfmpeg() {
   }
 }
 
-// Reads a 16-bit PCM WAV file: its sample rate, one Float32Array per channel,
+// Reads a 16- or 24-bit PCM WAV file: its sample rate, one Float32Array per channel,
 // and any loop points stored in it (as [start, end] sample positions).
 export function readWav(path) {
   const bytes = readFileSync(path);
   let rate = 0;
   let channels = 0;
+  let bytesPer = 2;
   let data = null;
   const loops = [];
   for (let p = 12; p + 8 <= bytes.length; ) {
@@ -53,9 +54,10 @@ export function readWav(path) {
       channels = bytes.readUInt16LE(body + 2);
       rate = bytes.readUInt32LE(body + 4);
       const bits = bytes.readUInt16LE(body + 14);
-      if (bits !== 16) throw new Error(`${path}: expected 16-bit samples, got ${bits}`);
+      if (bits !== 16 && bits !== 24) throw new Error(`${path}: expected 16- or 24-bit samples, got ${bits}`);
+      bytesPer = bits / 8;
     } else if (id === 'data') {
-      data = { at: body, frames: size / (2 * channels) };
+      data = { at: body, frames: size / (bytesPer * channels) };
     } else if (id === 'smpl') {
       const count = bytes.readUInt32LE(body + 28);
       for (let i = 0; i < count; i++) {
@@ -68,7 +70,8 @@ export function readWav(path) {
   const out = Array.from({ length: channels }, () => new Float32Array(data.frames));
   for (let i = 0; i < data.frames; i++) {
     for (let c = 0; c < channels; c++) {
-      out[c][i] = bytes.readInt16LE(data.at + (i * channels + c) * 2) / 32768;
+      const at = data.at + (i * channels + c) * bytesPer;
+      out[c][i] = bytesPer === 2 ? bytes.readInt16LE(at) / 32768 : bytes.readIntLE(at, 3) / 8388608;
     }
   }
   return { rate, channels: out, loops };

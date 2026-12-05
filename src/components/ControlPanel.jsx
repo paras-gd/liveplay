@@ -88,10 +88,10 @@ function Switch({ id, label, options, value, onChange }) {
   );
 }
 
-export default function ControlPanel({ controls, values, onChange, onPreset }) {
+export default function ControlPanel({ controls, values, onChange, onPreset, panelRef }) {
   const matches = (preset) => Object.entries(preset.values).every(([id, v]) => values[id] === v);
   return (
-    <section className="amp-panel" aria-label="Sound controls">
+    <section ref={panelRef} className="amp-panel" aria-label="Sound controls">
       <div className="amp-knobs">
         {controls.knobs.map((knob) => (
           <Knob key={knob.id} {...knob} value={values[knob.id]} onChange={onChange} />

@@ -71,12 +71,17 @@ export const INSTRUMENTS = [
     id: 'flute',
     name: 'Flute',
     ink: 'dark',
-    blurb: 'Open your mouth to blow, fingers pick the note',
+    blurb: 'Blow to play, raised fingers pick the note',
     knobs: [
       ['air', 55],
       ['tone', -15],
     ],
-    playable: false,
+    howTo:
+      'Purse your lips to blow (or hold Space). A fist plays the lowest note; each finger you raise plays one step higher.',
+    noCamera: 'Hold the mouse on the strip of notes at the top and slide along it. Or press 1 to 9.',
+    face: true,
+    playable: true,
+    load: () => import('../instruments/flute/index.js'),
   },
 ];
 

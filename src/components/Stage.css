@@ -345,9 +345,10 @@
   margin: 0;
 }
 
-/* Instruments with an amp panel: the hint sits just above it */
+/* Instruments with a control panel: the hint sits just above it. The Stage
+   measures the panel (it's taller with more switches) into --panel-height. */
 .stage[data-controls] .stage-hint {
-  bottom: 124px;
+  bottom: calc(var(--panel-height, 110px) + 24px);
 }
 
 .stage-hint-alt {
