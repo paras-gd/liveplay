@@ -3,13 +3,13 @@
 What we built: an electric guitar you play with both hands, through an amp simulator with knobs
 and presets from clean to metal.
 
-The code is in `src/instruments/electric/`, plus a shared amp panel in
-`src/components/ControlPanel.jsx`.
+The code is in `src/instruments/electric/` (body, amp sound) and `src/instruments/guitar/` (everything
+both guitars share, moved there in step 3), plus the amp panel in `src/components/ControlPanel.jsx`.
 
 ## 1. Two hands, two jobs
 
 You see yourself mirrored, so a right-handed player's strumming hand is on the right of the
-screen. `index.js` gives the hands their jobs by position, not by MediaPipe's left/right label
+screen. `guitar/instrument.js` gives the hands their jobs by position, not by MediaPipe's left/right label
 (that label assumes a mirrored image, which ours isn't):
 
 - **Two hands:** the one further right strums, the other picks chords.
@@ -18,7 +18,7 @@ screen. `index.js` gives the hands their jobs by position, not by MediaPipe's le
 ## 2. The guitar's own coordinates
 
 Questions like "is the fingertip above or below the strings?" are awkward in screen pixels,
-because the guitar is tilted. `layout.js` gives the guitar its own axes:
+because the guitar is tilted. `guitar/layout.js` gives the guitar its own axes:
 
 - `u` runs along the strings, from the body toward the headstock
 - `v` runs across them; negative is the low E side
@@ -32,7 +32,7 @@ canvas the guitar's axes as its transform.
 
 ## 3. Reading chords from fingers
 
-`chords.js` counts the raised fingers (not the thumb) to pick a chord:
+`guitar/chords.js` counts the raised fingers (not the thumb) to pick a chord:
 
 | Fingers | Open chords | Power chords |
 | ------- | ----------- | ------------ |
@@ -52,7 +52,7 @@ on its way up doesn't make the chord flicker.
 ## 4. Strumming: which side of the strings?
 
 The drums taught us that the camera is good at *where* your finger is and bad at *how* it moved.
-So `strum.js` asks only one thing per frame: is the fingertip above the strings, below them, or on
+So `guitar/strum.js` asks only one thing per frame: is the fingertip above the strings, below them, or on
 them? A strum is the fingertip **changing sides**.
 
 - It can't miss a fast strum. Even if your finger jumps across all six strings between two camera
@@ -74,7 +74,7 @@ strum), make a strum.
 
 ## 6. The amp
 
-`sound.js` follows the same signal path as a real guitar amp:
+`electric/sound.js` follows the same signal path as a real guitar amp:
 
 ```
 strings → tighten → drive → tone stack → cabinet → reverb → master bus
@@ -110,13 +110,14 @@ Two details matter a lot:
 
 ## Try it yourself
 
-1. **Drop D tuning** for heavier riffs: in `chords.js`, change the low E in `TUNING` from `40` to
+1. **Drop D tuning** for heavier riffs: in `guitar/chords.js`, change the low E in `TUNING` from `40` to
    `38`, then fix the power chords so they still sound right.
 2. **A fifth chord.** Count the thumb too (landmarks 2 to 4), and use five fingers for Am:
    `[null, 0, 2, 2, 1, 0]`.
-3. **A "Lead" preset** in `sound.js`: high gain, mid boosted (mid 8), more reverb.
+3. **A "Lead" preset** in `electric/sound.js`: high gain, mid boosted (mid 8), more reverb.
 4. **Add a chorus pedal.** Put a `Tone.Chorus` between the cabinet and the reverb.
 
 ## Next step
 
-The acoustic guitar: the same two-hand playing, with a warmer string sound and no amp.
+[Step 3: Acoustic guitar](03-acoustic-guitar.md): the same two-hand playing with a hollow wooden
+body instead of an amp, and a capo.

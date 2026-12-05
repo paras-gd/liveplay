@@ -1,5 +1,5 @@
-// Where the guitar sits on screen, and the maths to move between screen
-// pixels and the guitar's own coordinates.
+// Where a guitar sits on screen, and the maths to move between screen pixels
+// and the guitar's own coordinates. Shared by the electric and acoustic.
 //
 // The guitar has its own axes:
 //   u  along the strings, from the body (u = 0) toward the headstock
@@ -13,25 +13,15 @@
 
 const NECK_TILT = (12 * Math.PI) / 180; // neck rises 12° toward the headstock
 
-// Positions along the guitar, in guitar lengths (L)
-export const GEOMETRY = {
-  bridge: -0.11, // where the strings end on the body
-  strumStart: -0.08, // strum zone: the strings over the body
-  strumEnd: 0.19,
-  neckJoint: 0.17, // where the neck meets the body
-  nut: 0.8, // where the strings start at the top of the neck
-  headEnd: 0.95,
-  nutSpread: 0.04, // distance between the outer strings at the nut...
-  bridgeSpread: 0.054, // ...and at the bridge
-};
-
-export function layoutGuitar({ width, height }) {
+// `geometry` gives positions along the guitar in guitar lengths:
+//   bridge, strumStart, strumEnd, neckJoint, nut, headEnd, nutSpread, bridgeSpread
+export function layoutGuitar({ width, height }, geometry) {
   const length = Math.min(width, height * 1.7) * 0.6;
   const origin = { x: width * 0.66, y: height * 0.58 };
   // Unit vectors of the guitar's axes on screen
   const du = { x: -Math.cos(NECK_TILT), y: -Math.sin(NECK_TILT) };
   const dv = { x: -Math.sin(NECK_TILT), y: Math.cos(NECK_TILT) };
-  const g = GEOMETRY;
+  const g = geometry;
   const at = (fraction) => fraction * length;
 
   const guitar = {

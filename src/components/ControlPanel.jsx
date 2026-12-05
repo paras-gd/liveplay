@@ -6,14 +6,16 @@ import './ControlPanel.css';
 // the bottom of the screen.
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const KNOB_MIN = 0;
-const KNOB_MAX = 10;
-const STEP = 0.5;
 
-function Knob({ id, label, value, onChange }) {
+// Knobs run 0 to 10 like an amp's unless a control says otherwise. A capo,
+// for example, steps through whole frets and shows "Fret 2".
+function Knob({ id, label, value, onChange, min = 0, max = 10, step = 0.5, format }) {
   const drag = useRef(null);
-  const set = (next) => onChange(id, Math.round(clamp(next, KNOB_MIN, KNOB_MAX) * 10) / 10);
-  const turn = -135 + ((value - KNOB_MIN) / (KNOB_MAX - KNOB_MIN)) * 270;
+  const snap = step < 1 ? 0.1 : step; // fine control when dragging, unless it's whole steps
+  // (toFixed tidies float dust like 5.300000000000001)
+  const set = (next) => onChange(id, Number((Math.round(clamp(next, min, max) / snap) * snap).toFixed(2)));
+  const turn = -135 + ((value - min) / (max - min)) * 270;
+  const text = format ? format(value) : value.toFixed(1);
 
   return (
     <div className="amp-knob">
@@ -23,16 +25,17 @@ function Knob({ id, label, value, onChange }) {
         role="slider"
         tabIndex={0}
         aria-label={label}
-        aria-valuemin={KNOB_MIN}
-        aria-valuemax={KNOB_MAX}
+        aria-valuemin={min}
+        aria-valuemax={max}
         aria-valuenow={value}
+        aria-valuetext={text}
         // Drag up to turn it up, like most music software
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { y: e.clientY, value };
         }}
         onPointerMove={(e) => {
-          if (drag.current) set(drag.current.value + (drag.current.y - e.clientY) / 16);
+          if (drag.current) set(drag.current.value + ((drag.current.y - e.clientY) * (max - min)) / 160);
         }}
         onPointerUp={() => {
           drag.current = null;
@@ -40,25 +43,26 @@ function Knob({ id, label, value, onChange }) {
         onPointerCancel={() => {
           drag.current = null;
         }}
-        onWheel={(e) => set(value - Math.sign(e.deltaY) * STEP)}
+        onWheel={(e) => set(value - Math.sign(e.deltaY) * step)}
         onKeyDown={(e) => {
+          const big = Math.max(step, (max - min) / 5);
           const moves = {
-            ArrowUp: STEP,
-            ArrowRight: STEP,
-            ArrowDown: -STEP,
-            ArrowLeft: -STEP,
-            PageUp: 2,
-            PageDown: -2,
+            ArrowUp: step,
+            ArrowRight: step,
+            ArrowDown: -step,
+            ArrowLeft: -step,
+            PageUp: big,
+            PageDown: -big,
           };
           if (e.key in moves) set(value + moves[e.key]);
-          else if (e.key === 'Home') set(KNOB_MIN);
-          else if (e.key === 'End') set(KNOB_MAX);
+          else if (e.key === 'Home') set(min);
+          else if (e.key === 'End') set(max);
           else return;
           e.preventDefault();
         }}
       />
       <span className="amp-knob-label">{label}</span>
-      <span className="amp-knob-value">{value.toFixed(1)}</span>
+      <span className="amp-knob-value">{text}</span>
     </div>
   );
 }

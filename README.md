@@ -10,8 +10,8 @@ controller, and your video never leaves your device.
 | --------------- | ------------------------------------------------------- | ------------- |
 | Drum kit        | Touch the drums with your index fingertips              | Playable      |
 | Electric guitar | Raised fingers pick the chord, the other hand strums    | Playable      |
-| Acoustic guitar | Number of raised fingers picks the chord                | Next          |
-| Violin          | Bow side to side, hand height sets the note             | Planned       |
+| Acoustic guitar | Same as the electric, with a capo and a hollow body     | Playable      |
+| Violin          | Bow side to side, hand height sets the note             | Next          |
 | Flute           | Open your mouth to blow, fingers pick the note          | Planned       |
 
 ## Run it locally
@@ -26,7 +26,7 @@ npm run dev
 Open http://localhost:5173 in Chrome or Edge and allow camera access. The hand-tracking model
 (about 8 MB) downloads from Google the first time you play.
 
-No camera? On the drum kit, click the pads or press keys 1 to 8. On the guitar, drag across the
+No camera? On the drum kit, click the pads or press keys 1 to 8. On the guitars, drag across the
 strings over the body, press 1 to 4 for chords and Space to strum.
 
 ## How it works
@@ -71,7 +71,9 @@ src/
     drawHands.js           hand skeleton overlay
   audio/engine.js          shared low-latency audio engine
   instruments/drums/       the drum kit: layout, touch, sounds, drawing
-  instruments/electric/    electric guitar: chords, strumming, strings and amp
+  instruments/guitar/      shared by both guitars: chords, strumming, neck, strings
+  instruments/electric/    electric guitar: solid body and amp simulator
+  instruments/acoustic/    acoustic guitar: hollow-body sound and capo
 public/sounds/drums/       recorded drum samples (MP3)
 scripts/                   MediaPipe copy step, drum sample builder
 docs/learn/                notes explaining each build step
@@ -83,6 +85,7 @@ Each build step has a write-up explaining how it works:
 
 1. [Hand tracking and a playable drum kit](docs/learn/01-hand-tracking-and-drums.md)
 2. [Electric guitar and amp](docs/learn/02-electric-guitar-and-amp.md)
+3. [Acoustic guitar](docs/learn/03-acoustic-guitar.md)
 
 ## Credits
 

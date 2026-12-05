@@ -1,5 +1,5 @@
 import * as Tone from 'tone';
-import { TUNING } from './chords.js';
+import { TUNING } from '../guitar/chords.js';
 
 // The electric guitar's sound: six plucked strings into an amp simulator.
 //

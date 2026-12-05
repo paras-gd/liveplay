@@ -46,7 +46,11 @@ export const INSTRUMENTS = [
       ['body', 10],
       ['bright', -40],
     ],
-    playable: false,
+    howTo:
+      'Left hand: raise 1 to 4 fingers to pick a chord, or make a fist to mute. Right hand: sweep your index finger across the strings over the sound hole to strum.',
+    noCamera: 'Drag across the strings over the sound hole, press 1 to 4 for chords and Space to strum.',
+    playable: true,
+    load: () => import('../instruments/acoustic/index.js'),
   },
   {
     id: 'violin',
