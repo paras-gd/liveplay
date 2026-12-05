@@ -7,6 +7,7 @@ import { coverTransform, toViewHands } from '../vision/coords.js';
 import { drawHands } from '../vision/drawHands.js';
 import { createHandSmoother } from '../vision/handSmoother.js';
 import { unlockAudio, isAudioRunning } from '../audio/engine.js';
+import ControlPanel from './ControlPanel.jsx';
 import './Stage.css';
 
 // The play screen. Three things run side by side:
@@ -34,6 +35,8 @@ export default function Stage({ instrumentId, onExit }) {
   const [stats, setStats] = useState(EMPTY_STATS);
   const [audioOn, setAudioOn] = useState(isAudioRunning);
   const [perfOpen, setPerfOpen] = useState(false);
+  const [controls, setControls] = useState(null);
+  const [controlValues, setControlValues] = useState({});
 
   // 1. Camera: ask for the webcam and attach it to the <video>.
   useEffect(() => {
@@ -104,7 +107,14 @@ export default function Stage({ instrumentId, onExit }) {
     observer.observe(canvas);
 
     meta.load().then((module) => {
-      if (!cancelled) instrumentRef.current = module.create();
+      if (cancelled) return;
+      const instrument = module.create();
+      instrumentRef.current = instrument;
+      // Instruments with knobs (like the guitar's amp) get a control panel.
+      if (instrument.controls) {
+        setControls(instrument.controls);
+        setControlValues(instrument.getControlValues());
+      }
     });
 
     // Which camera frames are new? A live camera's video.currentTime keeps
@@ -207,7 +217,8 @@ export default function Stage({ instrumentId, onExit }) {
     const onKey = (e) => {
       if (e.key === 'Escape') return onExit();
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
+      // Keys that operate a focused button or knob belong to it, not the instrument.
+      if (CONTROL_KEYS.includes(e.key) && e.target.closest?.('button, [role="slider"]')) return;
       turnSoundOn();
       if (instrumentRef.current?.keyDown(e.key, performance.now())) e.preventDefault();
     };
@@ -219,15 +230,32 @@ export default function Stage({ instrumentId, onExit }) {
     unlockAudio().then(() => setAudioOn(isAudioRunning()));
   }
 
-  function onCanvasPointerDown(e) {
-    turnSoundOn();
+  // Mouse and touch on the canvas, in canvas pixels. Moves and releases are
+  // optional for instruments; the guitar uses them for dragging across strings.
+  function forwardPointer(method, e) {
     const rect = e.currentTarget.getBoundingClientRect();
-    instrumentRef.current?.pointerDown(
+    instrumentRef.current?.[method]?.(
       e.clientX - rect.left,
       e.clientY - rect.top,
       performance.now(),
       viewRef.current,
     );
+  }
+
+  function onCanvasPointerDown(e) {
+    turnSoundOn();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    forwardPointer('pointerDown', e);
+  }
+
+  function changeControl(id, value) {
+    instrumentRef.current?.setControl(id, value);
+    setControlValues((current) => ({ ...current, [id]: value }));
+  }
+
+  function applyPreset(values) {
+    for (const [id, value] of Object.entries(values)) instrumentRef.current?.setControl(id, value);
+    setControlValues((current) => ({ ...current, ...values }));
   }
 
   const tracking = camera === 'on' && tracker === 'ready';
@@ -245,7 +273,11 @@ export default function Stage({ instrumentId, onExit }) {
   }, [problemKey]);
 
   return (
-    <div className="stage" style={{ '--enamel': `var(--enamel-${meta.id})` }}>
+    <div
+      className="stage"
+      data-controls={controls ? 'yes' : undefined}
+      style={{ '--enamel': `var(--enamel-${meta.id})` }}
+    >
       <video ref={videoRef} className="stage-video" playsInline muted aria-hidden="true" />
       <div className="stage-shade" aria-hidden="true" />
       <div className="stage-backdrop" data-camera={camera} aria-hidden="true" />
@@ -253,8 +285,11 @@ export default function Stage({ instrumentId, onExit }) {
         ref={canvasRef}
         className="stage-canvas"
         onPointerDown={onCanvasPointerDown}
+        onPointerMove={(e) => forwardPointer('pointerMove', e)}
+        onPointerUp={(e) => forwardPointer('pointerUp', e)}
+        onPointerCancel={(e) => forwardPointer('pointerUp', e)}
         role="img"
-        aria-label={`${meta.name}. Click a pad to play it, or use the number keys.`}
+        aria-label={`${meta.name}. ${meta.noCamera}`}
       />
 
       <header className="stage-bar">
@@ -312,11 +347,33 @@ export default function Stage({ instrumentId, onExit }) {
 
       <footer className="stage-hint">
         <p>{meta.howTo}</p>
-        <p className="stage-hint-alt">No camera? Click the pads or press keys 1 to 8.</p>
+        <p className="stage-hint-alt">No camera? {meta.noCamera}</p>
       </footer>
+
+      {controls && (
+        <ControlPanel
+          controls={controls}
+          values={controlValues}
+          onChange={changeControl}
+          onPreset={applyPreset}
+        />
+      )}
     </div>
   );
 }
+
+const CONTROL_KEYS = [
+  ' ',
+  'Enter',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+];
 
 const EMPTY_STATS = {
   hands: 0,

@@ -345,6 +345,11 @@
   margin: 0;
 }
 
+/* Instruments with an amp panel: the hint sits just above it */
+.stage[data-controls] .stage-hint {
+  bottom: 124px;
+}
+
 .stage-hint-alt {
   color: var(--ink-soft);
 }

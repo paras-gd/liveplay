@@ -9,8 +9,8 @@ controller, and your video never leaves your device.
 | Instrument      | How you play it                                         | Status        |
 | --------------- | ------------------------------------------------------- | ------------- |
 | Drum kit        | Touch the drums with your index fingertips              | Playable      |
-| Electric guitar | One hand picks the chord, the other strums; amp knobs   | Next          |
-| Acoustic guitar | Number of raised fingers picks the chord                | Planned       |
+| Electric guitar | Raised fingers pick the chord, the other hand strums    | Playable      |
+| Acoustic guitar | Number of raised fingers picks the chord                | Next          |
 | Violin          | Bow side to side, hand height sets the note             | Planned       |
 | Flute           | Open your mouth to blow, fingers pick the note          | Planned       |
 
@@ -26,7 +26,8 @@ npm run dev
 Open http://localhost:5173 in Chrome or Edge and allow camera access. The hand-tracking model
 (about 8 MB) downloads from Google the first time you play.
 
-No camera? On the drum kit you can click the pads or press keys 1 to 8.
+No camera? On the drum kit, click the pads or press keys 1 to 8. On the guitar, drag across the
+strings over the body, press 1 to 4 for chords and Space to strum.
 
 ## How it works
 
@@ -60,6 +61,7 @@ src/
     Pedalboard.jsx         the dashboard
     Pedal.jsx              one instrument pedal
     Stage.jsx              play screen: camera, tracking, render loop, HUD
+    ControlPanel.jsx       amp knobs, switches and presets for an instrument
   vision/
     camera.js              webcam access
     handTracker.js         MediaPipe wrapper
@@ -69,6 +71,7 @@ src/
     drawHands.js           hand skeleton overlay
   audio/engine.js          shared low-latency audio engine
   instruments/drums/       the drum kit: layout, touch, sounds, drawing
+  instruments/electric/    electric guitar: chords, strumming, strings and amp
 public/sounds/drums/       recorded drum samples (MP3)
 scripts/                   MediaPipe copy step, drum sample builder
 docs/learn/                notes explaining each build step
@@ -79,6 +82,7 @@ docs/learn/                notes explaining each build step
 Each build step has a write-up explaining how it works:
 
 1. [Hand tracking and a playable drum kit](docs/learn/01-hand-tracking-and-drums.md)
+2. [Electric guitar and amp](docs/learn/02-electric-guitar-and-amp.md)
 
 ## Credits
 

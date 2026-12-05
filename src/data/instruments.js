@@ -17,6 +17,7 @@ export const INSTRUMENTS = [
     ],
     howTo:
       'Move a fingertip onto a drum to play it. Move faster for a harder hit. To repeat a drum, lift your finger and tap down again.',
+    noCamera: 'Click the pads or press keys 1 to 8.',
     playable: true,
     load: () => import('../instruments/drums/index.js'),
   },
@@ -30,7 +31,11 @@ export const INSTRUMENTS = [
       ['bass', -20],
       ['treble', 45],
     ],
-    playable: false,
+    howTo:
+      'Left hand: raise 1 to 4 fingers to pick a chord, or make a fist to mute. Right hand: sweep your index finger across the strings over the body to strum.',
+    noCamera: 'Drag across the strings over the body, press 1 to 4 for chords and Space to strum.',
+    playable: true,
+    load: () => import('../instruments/electric/index.js'),
   },
   {
     id: 'acoustic',

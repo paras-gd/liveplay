@@ -1,0 +1,137 @@
+/* The amp panel: an enamel pedal plate along the bottom of the play screen */
+.amp-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  max-width: calc(100% - 32px);
+  padding: 12px 20px 10px;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 40%),
+    var(--enamel);
+  box-shadow:
+    0 14px 30px -10px rgb(0 0 0 / 0.75),
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    inset 0 -2px 0 rgb(0 0 0 / 0.25);
+  color: var(--ink);
+  transform: translateX(-50%);
+}
+
+.amp-knobs {
+  display: flex;
+  gap: 16px;
+}
+
+.amp-knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+}
+
+.amp-knob-cap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #5d6066, #17181b 70%);
+  box-shadow:
+    0 3px 6px rgb(0 0 0 / 0.5),
+    inset 0 1px 1px rgb(255 255 255 / 0.22);
+  transform: rotate(var(--turn));
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+/* Pointer line */
+.amp-knob-cap::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 3px;
+  height: 34%;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.amp-knob-cap:focus-visible {
+  outline-offset: 4px;
+}
+
+.amp-knob-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.amp-knob-value {
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+.amp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.amp-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amp-switch-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.amp-switch-track,
+.amp-presets {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.32);
+}
+
+.amp-switch-track button,
+.amp-presets button {
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.amp-switch-track button[aria-checked='true'],
+.amp-presets button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.amp-switch-track button:hover:not([aria-checked='true']),
+.amp-presets button:hover:not([aria-pressed='true']) {
+  background: rgb(255 255 255 / 0.12);
+}
+
+@media (max-width: 640px) {
+  .amp-panel {
+    flex-direction: column;
+    gap: 10px;
+    width: calc(100% - 32px);
+  }
+  .amp-knobs {
+    gap: 10px;
+  }
+}

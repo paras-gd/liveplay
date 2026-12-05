@@ -195,5 +195,5 @@ Small changes that teach a lot:
 
 ## Next step
 
-The electric guitar: the left hand's raised-finger count picks a chord, a downward swipe of the
-right hand strums it, and an amp panel adds gain, EQ and reverb for the metal sound.
+[Step 2: Electric guitar and amp](02-electric-guitar-and-amp.md). Raised fingers pick a chord,
+sweeping the other hand across the strings strums it, and an amp panel adds gain, EQ and reverb.
