@@ -77,12 +77,13 @@ strum), make a strum.
 `electric/sound.js` follows the same signal path as a real guitar amp:
 
 ```
-strings → tighten → drive → tone stack → cabinet → reverb → master bus
+strings → tighten → preamp → drive → tone stack → cabinet → reverb → master bus
 ```
 
 | Stage      | What it does                                                            | Knob   |
 | ---------- | ----------------------------------------------------------------------- | ------ |
 | Tighten    | Cuts deep bass before the drive, so heavy distortion doesn't get muddy  |        |
+| Preamp     | Boosts the quiet string signal sixfold, so the drive can squash it      |        |
 | Drive      | A `WaveShaper` bends the wave through a `tanh` curve, squashing peaks    | Gain   |
 | Tone stack | Boosts or cuts three bands after the drive                              | Bass, Mid, Treble |
 | Cabinet    | Speakers can't play very high notes; cutting above ~5 kHz removes fizz  |        |
@@ -94,7 +95,8 @@ Two details matter a lot:
   fold back as harsh, unmusical tones ("aliasing"). `oversample = '4x'` processes the drive at four
   times the sample rate to avoid that.
 - **Level matching.** A heavily squashed wave is almost square, so it's far louder. The output
-  level drops as gain rises, so Clean and Metal end up about equally loud.
+  level drops as gain rises (measured: about 0.85 dB per step of the knob), so turning Gain changes
+  the tone and the sustain, not the volume.
 
 ## 7. Bugs worth remembering
 
@@ -102,6 +104,11 @@ Two details matter a lot:
   into a buffer you can analyse. Measuring every preset found that the first Metal setting peaked
   at **82× full scale**. The distortion curve was "normalised" by a value that shrank toward zero
   at high gain. Ears would have found it the painful way.
+- **A knob can "work" and still do nothing.** The Gain knob changed the drive curve correctly, but
+  the strings reached it so quietly (about -28 dB) that it only started squashing near 9. Measuring
+  how long a note sustains at each setting showed it: almost the same from 0 to 7. The fix was the
+  preamp. Now a note fades 9 dB in its first second on Clean, 6 dB at 5 and under 1 dB at 10,
+  which is the long sustain of a distorted guitar.
 - **`0 × sin(∞)` is `NaN`, not 0.** A string that was never plucked has an age of `Infinity`, and
   `NaN` coordinates make canvas silently draw nothing, so every string vanished.
 - **A mouse is never "lost".** The strum detector forgets a fingertip after 250 ms without an

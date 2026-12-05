@@ -42,6 +42,7 @@ export function createHandSmoother({
   beta = 0.02, // how quickly smoothing relaxes as the hand speeds up
   speedCutoff = 1, // Hz: smoothing of the speed estimate itself
   maxLeadMs = 40, // never predict further ahead than about one camera frame
+  fullPredictSpeed = 300, // pixels per second; slower points are predicted less
   resetAfterMs = 200, // a hand gone longer than this starts fresh
 } = {}) {
   const tracks = new Map(); // hand key -> filters, smoothed points, velocities
@@ -92,11 +93,14 @@ export function createHandSmoother({
       return {
         key,
         label: track.label,
-        points: track.points.map((p, i) => ({
-          x: p.x + track.velocity[i].x * lead,
-          y: p.y + track.velocity[i].y * lead,
-          z: p.z,
-        })),
+        points: track.points.map((p, i) => {
+          const v = track.velocity[i];
+          // A still hand's "velocity" is just leftover wobble; predicting
+          // along it would add the wobble back. So predict less the slower
+          // a point moves, and fully from fullPredictSpeed up.
+          const trust = Math.min(1, Math.hypot(v.x, v.y) / fullPredictSpeed);
+          return { x: p.x + v.x * lead * trust, y: p.y + v.y * lead * trust, z: p.z };
+        }),
       };
     });
   }

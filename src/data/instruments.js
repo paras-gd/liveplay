@@ -61,7 +61,11 @@ export const INSTRUMENTS = [
       ['bow', -60],
       ['vibrato', 25],
     ],
-    playable: false,
+    howTo:
+      'Left hand: its height picks the note on the ladder. Right hand: move it sideways to bow; bow faster to play louder. One hand alone can do both.',
+    noCamera: 'Hold the mouse and move sideways to bow; its height picks the note. Or press 1 to 8.',
+    playable: true,
+    load: () => import('../instruments/violin/index.js'),
   },
   {
     id: 'flute',

@@ -10,9 +10,10 @@ import { TUNING } from '../guitar/chords.js';
 //
 // Amp: the same stages as a real guitar amp, in the same order.
 //
-//   strings → tighten → drive (waveshaper) → tone stack → cabinet → reverb
+//   strings → tighten → preamp → drive (waveshaper) → tone stack → cabinet → reverb
 //
 //   tighten     removes deep bass before the drive, so distortion stays tight
+//   preamp      boosts the quiet string signal up to where the drive can bite
 //   drive       squashes the wave's peaks. A little rounds it off (warm); a
 //               lot turns it almost square (metal). Your GAIN knob.
 //   tone stack  BASS, MID and TREBLE: boosts or cuts three bands after the drive
@@ -56,6 +57,9 @@ export function createGuitarSound(destination) {
   // ── Amp ────────────────────────────────────────────────────────────────
   const input = add(new Tone.Gain(1));
   const tighten = add(new Tone.Filter({ type: 'highpass', frequency: 90, rolloff: -12 }));
+  // A guitar pickup's signal is much quieter than what an amp's drive stage
+  // can squash, so the amp boosts it first (a "preamp").
+  const preamp = add(new Tone.Gain(6));
   const clipper = add(new Tone.WaveShaper(clipCurve(1), 4096));
   clipper.oversample = '4x'; // avoids harsh aliasing when the wave is squashed hard
   const toneStack = add(new Tone.EQ3({ lowFrequency: 250, highFrequency: 2200 }));
@@ -63,7 +67,7 @@ export function createGuitarSound(destination) {
   const cabinetHigh = add(new Tone.Filter({ type: 'lowpass', frequency: 4800, Q: 0.9, rolloff: -24 }));
   const level = add(new Tone.Gain(1));
   const reverb = add(new Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.2 }));
-  input.chain(tighten, clipper, toneStack, cabinetLow, cabinetHigh, level, reverb, destination);
+  input.chain(tighten, preamp, clipper, toneStack, cabinetLow, cabinetHigh, level, reverb, destination);
 
   // ── Strings ────────────────────────────────────────────────────────────
   const strings = TUNING.map(() => {
@@ -81,9 +85,10 @@ export function createGuitarSound(destination) {
     if (id === 'gain') {
       const drive = 0.7 * 1.5 ** value; // 0.7 (clean) to about 40 (metal)
       clipper.setMap(clipCurve(drive));
-      // Squashed waves are much louder; turn the output down to match.
-      // Below 1.5 the drive barely squashes anything, so there's nothing to undo.
-      level.gain.rampTo(1.5 * 10 ** (-(2.4 * Math.max(0, value - 1.5)) / 20), 0.05);
+      // Squashed waves are louder (measured: about 0.85 dB per step of the
+      // knob); turn the output down to match, so Gain changes the tone and
+      // the sustain rather than the volume.
+      level.gain.rampTo(0.48 * 10 ** (-(0.85 * value) / 20), 0.05);
       // More gain also means a tighter low end, like a metal player's amp.
       tighten.frequency.rampTo(90 + value * 12, 0.05);
     } else if (id === 'bass') toneStack.low.rampTo((knob('bass') - 5) * 2.6, 0.05);
@@ -96,7 +101,7 @@ export function createGuitarSound(destination) {
   // Strings sound one after another, low to high on a down strum, and the
   // faster the strum, the tighter together they are.
   function strum(frets, { direction = 'down', velocity = 0.8, muted = false } = {}) {
-    const start = Tone.now();
+    const start = input.now(); // this sound's own audio clock
     const gap = 0.022 - 0.014 * velocity; // seconds between strings
     const order = direction === 'down' ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1, 0];
     let step = 0;

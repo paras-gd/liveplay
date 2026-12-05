@@ -1,6 +1,7 @@
 import * as Tone from 'tone';
 import { getMasterBus } from '../../audio/engine.js';
 import { createSynthDrums } from './synth.js';
+import { findOnset } from '../../audio/samples.js';
 
 // Drum sounds from recordings of a real acoustic kit.
 //
@@ -92,15 +93,4 @@ export function createDrumSounds() {
       output.dispose();
     },
   };
-}
-
-// MP3 files begin with a few milliseconds of silence added by the encoder.
-// For a drum that's audible lag, so start playback just before the first
-// sound in the file.
-function findOnset(buffer) {
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) {
-    if (Math.abs(samples[i]) > 0.003) return Math.max(0, i / buffer.sampleRate - 0.001);
-  }
-  return 0;
 }
