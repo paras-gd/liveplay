@@ -22,6 +22,56 @@
   position: absolute;
   inset: 0;
   background: rgb(16 17 21 / 0.24);
+  transition: background-color 300ms ease;
+}
+
+/* Camera picture switch. Dim: dark and grey, so the instrument stands out
+   (grey only with a graphics card, where the filter is cheap). Blackout: the
+   shade covers the camera completely; the video keeps playing underneath,
+   because tracking still needs it. */
+.stage[data-view='dim'] .stage-video {
+  filter: grayscale(1) contrast(1.1);
+}
+
+.stage[data-view='dim'][data-software] .stage-video {
+  filter: none;
+}
+
+.stage[data-view='dim'] .stage-shade {
+  background-color: rgb(8 9 12 / 0.85);
+}
+
+.stage[data-view='blackout'] .stage-shade {
+  background-color: rgb(5 6 8);
+}
+
+.view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgb(241 236 226 / 0.16);
+  border-radius: 999px;
+  background: rgb(28 30 36 / 0.7);
+}
+
+.view-switch button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-switch button[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.view-switch button:hover:not([aria-checked='true']) {
+  background: rgb(255 255 255 / 0.1);
 }
 
 /* Shown instead of the video while the camera is off */

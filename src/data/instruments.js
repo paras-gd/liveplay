@@ -83,6 +83,22 @@ export const INSTRUMENTS = [
     playable: true,
     load: () => import('../instruments/flute/index.js'),
   },
+  {
+    id: 'synth',
+    name: 'Synth',
+    ink: 'light',
+    blurb: 'Pinch for pitch, raise your hand for volume',
+    knobs: [
+      ['glide', -40],
+      ['siren', 70],
+    ],
+    howTo:
+      'Each hand is a voice: pinch thumb and index for pitch (closer is higher), raise your hand for volume. Horns hold, point adds vibrato, peace sweeps the filter, a fist mutes. Open your mouth for a siren.',
+    noCamera: 'Hold the mouse and move it: left to right is low to high, up is louder. Or press 1 to 8.',
+    face: true,
+    playable: true,
+    load: () => import('../instruments/synth/index.js'),
+  },
 ];
 
 export function getInstrument(id) {

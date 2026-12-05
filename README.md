@@ -13,6 +13,7 @@ controller, and your video never leaves your device.
 | Acoustic guitar | Same as the electric: real guitar recordings, a capo    | Playable      |
 | Violin          | One hand's height picks the note, the other bows        | Playable      |
 | Flute           | Purse your lips to blow, raised fingers pick the note   | Playable      |
+| Synth           | Pinch for pitch, raise a hand for volume; gestures      | Playable      |
 
 ## Run it locally
 
@@ -24,13 +25,17 @@ npm run dev
 ```
 
 Open http://localhost:5173 in Chrome or Edge and allow camera access. The hand-tracking model
-(about 8 MB) downloads from Google the first time you play, and the flute's face-tracking model
-(about 4 MB) the first time you open the flute.
+(about 8 MB) downloads from Google the first time you play, and the face-tracking model (about
+4 MB) the first time you open the flute or the synth.
+
+At the top of every instrument, a switch sets the camera picture: Dim, Normal, or Blackout, which
+hides the camera and shows only your hands (and lips) as glowing lines.
 
 No camera? On the drum kit, click the pads or press keys 1 to 8. On the guitars, drag across the
 strings over the body, press 1 to 4 for chords and Space to strum. On the violin, hold the mouse
 and move it sideways to bow; its height picks the note. On the flute, hold the mouse on the strip
-of notes at the top, or press 1 to 9; with a camera but no face tracking, hold Space to blow.
+of notes at the top, or press 1 to 9; with a camera but no face tracking, hold Space to blow. On
+the synth, hold the mouse and move it: left to right is low to high, up is louder.
 
 ## How it works
 
@@ -68,9 +73,12 @@ src/
     ControlPanel.jsx       knobs, switches and presets for an instrument
   vision/
     camera.js              webcam access
-    landmarker.js          MediaPipe setup shared by the hand and face trackers
-    handTracker.js         MediaPipe Hand Landmarker: 21 points per hand
-    faceTracker.js         MediaPipe Face Landmarker: the mouth, for the flute
+    tracking.js            runs tracking in a background thread (or the page, as a fallback)
+    trackingWorker.js      the background thread: hand and face models
+    models.js              which MediaPipe models, with which settings
+    landmarker.js          MediaPipe setup for the main-thread fallback
+    handTracker.js         Hand Landmarker on the main thread: 21 points per hand
+    faceTracker.js         Face Landmarker on the main thread: the mouth
     fingers.js             which fingers are raised
     coords.js              landmark → screen pixel mapping
     handSmoother.js        smooth, predicted hands for drawing at the screen's rate
@@ -85,6 +93,7 @@ src/
   instruments/acoustic/    acoustic guitar: recorded strings, body EQ and capo
   instruments/violin/      violin: note ladder, bow tracking, looping recorded bow strokes
   instruments/flute/       flute: breath from your mouth, finger-count notes
+  instruments/synth/       synth: two theremin voices, gestures, 23 sounds
 public/sounds/             recorded drum, guitar, violin and flute samples (MP3)
 scripts/                   MediaPipe copy step, sample builders (drums, guitar, violin, flute)
 docs/learn/                notes explaining each build step
@@ -99,6 +108,7 @@ Each build step has a write-up explaining how it works:
 3. [Acoustic guitar](docs/learn/03-acoustic-guitar.md)
 4. [Violin](docs/learn/04-violin.md)
 5. [Flute](docs/learn/05-flute.md)
+6. [Synth, and why it felt laggy](docs/learn/06-synth-and-smoothness.md)
 
 ## Credits
 
@@ -113,3 +123,6 @@ of MP3s was made from the originals.
 - Violin and flute: the solo violin and flute of
   [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios
   (`make-violin-samples.mjs`, `make-flute-samples.mjs`)
+
+The synth's sounds and gestures come from [Neo Theremin](https://github.com/madebysan/neo-theremin)
+by Santiago Alonso (MIT licence, copied in `src/instruments/synth/NEO-THEREMIN-LICENSE.txt`).

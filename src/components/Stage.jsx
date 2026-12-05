@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { getInstrument } from '../data/instruments.js';
 import { requestCamera, stopCamera } from '../vision/camera.js';
-import { getHandTracker } from '../vision/handTracker.js';
-import { getFaceTracker } from '../vision/faceTracker.js';
+import { getTracking } from '../vision/tracking.js';
 import { getGraphicsInfo } from '../vision/graphics.js';
 import { coverTransform, toViewFace, toViewHands } from '../vision/coords.js';
-import { drawHands } from '../vision/drawHands.js';
+import { drawHands, drawMouth } from '../vision/drawHands.js';
 import { createHandSmoother } from '../vision/handSmoother.js';
 import { unlockAudio, isAudioRunning } from '../audio/engine.js';
 import ControlPanel from './ControlPanel.jsx';
@@ -13,13 +12,15 @@ import './Stage.css';
 
 // The play screen. Three things run side by side:
 //   1. the camera (a <video> element showing your webcam, mirrored)
-//   2. the hand tracker (MediaPipe, finds your hands in each video frame),
-//      plus a face tracker for instruments that need your face (the flute)
-//   3. the render loop (every animation frame: detect hands → let the
-//      instrument react → draw the instrument and hands on a <canvas>)
+//   2. tracking (MediaPipe finds your hands, and your face for the flute, in
+//      each new camera frame), in a background thread when the browser
+//      allows it, so it never holds up drawing
+//   3. the render loop (every screen refresh: draw the instrument and your
+//      hands on a <canvas>). When tracking results arrive, the instrument
+//      reacts to them.
 //
-// The loop runs ~60 times a second, so it reads and writes refs instead of
-// React state. React only re-renders for slow things like status messages.
+// The loop runs up to 144 times a second, so it reads and writes refs instead
+// of React state. React only re-renders for slow things like status messages.
 
 export default function Stage({ instrumentId, onExit }) {
   const meta = getInstrument(instrumentId);
@@ -43,6 +44,10 @@ export default function Stage({ instrumentId, onExit }) {
   const [controls, setControls] = useState(null);
   const [controlValues, setControlValues] = useState({});
   const [panelHeight, setPanelHeight] = useState(null);
+  // How much of the camera picture to show: dim, normal, or blackout (only
+  // the tracked lines). Remembered for next time.
+  const [cameraView, setCameraView] = useState(() => readSetting('cameraView', 'normal'));
+  const cameraViewRef = useRef(cameraView);
 
   // 1. Camera: ask for the webcam and attach it to the <video>.
   useEffect(() => {
@@ -71,10 +76,10 @@ export default function Stage({ instrumentId, onExit }) {
     };
   }, [cameraAttempt]);
 
-  // 2. Hand tracker: load the model (shared and cached after the first time).
+  // 2. Tracking: load the hand model (shared and cached after the first time).
   useEffect(() => {
     let cancelled = false;
-    getHandTracker()
+    getTracking()
       .then((t) => {
         if (cancelled) return;
         trackerRef.current = t;
@@ -89,14 +94,15 @@ export default function Stage({ instrumentId, onExit }) {
     };
   }, []);
 
-  // 2b. Face tracker, only for instruments that need it.
+  // 2b. The face model, only for instruments that need it.
   useEffect(() => {
     if (!meta.face) return undefined;
     let cancelled = false;
-    getFaceTracker()
-      .then((t) => {
+    getTracking()
+      .then((t) => t.loadFace())
+      .then(() => {
         if (cancelled) return;
-        faceTrackerRef.current = t;
+        faceTrackerRef.current = true;
         setFaceTracker('ready');
       })
       .catch((err) => {
@@ -105,7 +111,7 @@ export default function Stage({ instrumentId, onExit }) {
       });
     return () => {
       cancelled = true;
-      faceTrackerRef.current = null;
+      faceTrackerRef.current = false;
     };
   }, [meta]);
 
@@ -116,8 +122,11 @@ export default function Stage({ instrumentId, onExit }) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    // Without a graphics card every canvas pixel costs CPU time, so draw at 1x.
-    const maxDpr = getGraphicsInfo().software ? 1 : 2;
+    // Every canvas pixel costs drawing time, and a sharper canvas than 1.5x
+    // isn't worth it at 144 frames a second (measured: the drum kit takes
+    // 3.3 ms to draw at 1.25x, 6.3 ms at 2x, of a 6.9 ms frame). Without a
+    // graphics card every pixel costs CPU time, so draw at 1x.
+    const maxDpr = getGraphicsInfo().software ? 1 : 1.5;
 
     // Match the canvas's pixel buffer to its size on screen (sharp on retina).
     const resize = () => {
@@ -146,14 +155,15 @@ export default function Stage({ instrumentId, onExit }) {
     // Which camera frames are new? A live camera's video.currentTime keeps
     // ticking between frames, so it can't tell us. requestVideoFrameCallback
     // can: the browser calls it once for every new frame the camera delivers.
-    // The screen usually redraws at 60 fps and a webcam sends 30, so without
-    // this we'd detect every frame twice, and the strike detector would read
-    // the repeat as your hand stopping dead.
+    // The screen redraws up to 144 times a second and a webcam sends 30, so
+    // without this we'd track every frame several times, and the strike
+    // detector would read the repeat as your hand stopping dead.
     const canWatchFrames = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
     let watching = false;
     let watchHandle = 0;
-    let newFrame = false;
     let lastVideoTime = -1;
+    let lastAnnounced = 0; // when requestVideoFrameCallback last announced a frame
+    let lastTracked = 0;
 
     let hands = [];
     let face = null;
@@ -162,10 +172,48 @@ export default function Stage({ instrumentId, onExit }) {
     // Draws hands smoothly at the screen's rate between 30 fps camera frames.
     const smoother = createHandSmoother();
 
+    // Tracking results arrive whenever the tracker has finished a frame.
+    // `time` is when that frame was taken, so speeds measured from it are
+    // steady even if tracking takes longer on some frames.
+    const onResult = (result) => {
+      if (cancelled) return;
+      const view = viewRef.current;
+      meter.detectMs += result.handMs;
+      meter.faceMs += result.faceMs;
+      meter.detections++;
+      const transform = coverTransform(video.videoWidth, video.videoHeight, view.width, view.height);
+      hands = toViewHands(result.hands, transform);
+      face = result.face ? toViewFace(result.face, transform) : null;
+      smoother.update(hands, result.time);
+      try {
+        // Instruments react to the raw tracked positions, not the
+        // predicted ones, so a prediction can't play a drum by mistake.
+        instrumentRef.current?.update(hands, result.time, view, face);
+      } catch (err) {
+        if (!warned) console.error('Instrument error', err);
+        warned = true;
+      }
+    };
+
+    // Hand a new camera frame to the tracker. If it's still busy with the
+    // last one, this frame is skipped rather than queued, so results never
+    // fall behind the camera.
+    const track = (time) => {
+      const tracking = trackerRef.current;
+      if (!tracking) return;
+      lastTracked = time;
+      tracking.onResult = onResult;
+      tracking.send(video, time, Boolean(meta.face && faceTrackerRef.current)).catch((err) => {
+        if (!warned) console.error('Hand detection error', err);
+        warned = true;
+      });
+    };
+
     const onVideoFrame = () => {
       watching = false;
-      newFrame = true;
+      lastAnnounced = performance.now();
       meter.cameraFrames++;
+      track(lastAnnounced);
     };
 
     const frame = () => {
@@ -173,46 +221,22 @@ export default function Stage({ instrumentId, onExit }) {
       const now = performance.now();
       const view = viewRef.current;
       const instrument = instrumentRef.current;
-      const handTracker = trackerRef.current;
       const live = video.srcObject && video.readyState >= 2 && video.videoWidth > 0;
 
       if (live && canWatchFrames && !watching) {
         watchHandle = video.requestVideoFrameCallback(onVideoFrame);
         watching = true;
       }
-      const hasNewFrame = canWatchFrames ? newFrame : video.currentTime !== lastVideoTime;
-
-      // Only run detection when the camera has produced a new frame.
-      if (handTracker && live && hasNewFrame) {
-        newFrame = false;
+      // Without requestVideoFrameCallback, or if the browser stops announcing
+      // frames (some do for a video you can't see, as in Blackout), watch the
+      // video's clock instead, at most 30 times a second.
+      const announcing = canWatchFrames && now - lastAnnounced < 250;
+      if (live && !announcing && video.currentTime !== lastVideoTime && now - lastTracked > 30) {
         lastVideoTime = video.currentTime;
-        try {
-          const started = performance.now();
-          const result = handTracker.detect(video, now);
-          meter.detectMs += performance.now() - started;
-          meter.detections++;
-          const transform = coverTransform(
-            video.videoWidth,
-            video.videoHeight,
-            view.width,
-            view.height,
-          );
-          hands = toViewHands(result, transform);
-          smoother.update(hands, now);
-          const faceTracker = faceTrackerRef.current;
-          if (faceTracker) {
-            const faceStarted = performance.now();
-            face = toViewFace(faceTracker.detect(video, now), transform);
-            meter.faceMs += performance.now() - faceStarted;
-          }
-          // Instruments react to the raw tracked positions, not the
-          // predicted ones, so a prediction can't play a drum by mistake.
-          instrument?.update(hands, now, view, face);
-        } catch (err) {
-          if (!warned) console.error('Hand detection error', err);
-          warned = true;
-        }
-      } else if (!live) {
+        meter.cameraFrames++;
+        track(now);
+      }
+      if (!live) {
         hands = [];
         face = null;
       }
@@ -221,7 +245,9 @@ export default function Stage({ instrumentId, onExit }) {
       const drawStarted = performance.now();
       ctx.clearRect(0, 0, view.width, view.height);
       instrument?.draw(ctx, now, view);
-      drawHands(ctx, shownHands);
+      const blackout = cameraViewRef.current === 'blackout';
+      drawHands(ctx, shownHands, blackout);
+      if (blackout && live) drawMouth(ctx, face);
       instrument?.drawOverlay?.(ctx, now, view, shownHands);
       meter.drawMs += performance.now() - drawStarted;
       meter.screenFrames++;
@@ -238,12 +264,19 @@ export default function Stage({ instrumentId, onExit }) {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      if (trackerRef.current?.onResult === onResult) trackerRef.current.onResult = null;
       if (watching) video.cancelVideoFrameCallback(watchHandle);
       observer.disconnect();
       instrumentRef.current?.dispose();
       instrumentRef.current = null;
     };
   }, [meta]);
+
+  function changeCameraView(next) {
+    cameraViewRef.current = next;
+    setCameraView(next);
+    saveSetting('cameraView', next);
+  }
 
   // The hint above the control panel needs to know how tall the panel is.
   useEffect(() => {
@@ -265,7 +298,7 @@ export default function Stage({ instrumentId, onExit }) {
       if (e.key === 'Escape') return onExit();
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       // Keys that operate a focused button or knob belong to it, not the instrument.
-      if (CONTROL_KEYS.includes(e.key) && e.target.closest?.('button, [role="slider"]')) return;
+      if (CONTROL_KEYS.includes(e.key) && e.target.closest?.('button, select, [role="slider"]')) return;
       turnSoundOn();
       if (instrumentRef.current?.keyDown(e.key, performance.now())) e.preventDefault();
     };
@@ -329,6 +362,8 @@ export default function Stage({ instrumentId, onExit }) {
     <div
       className="stage"
       data-controls={controls ? 'yes' : undefined}
+      data-view={cameraView}
+      data-software={graphics.software || undefined}
       style={{
         '--enamel': `var(--enamel-${meta.id})`,
         ...(panelHeight && { '--panel-height': `${panelHeight}px` }),
@@ -360,6 +395,7 @@ export default function Stage({ instrumentId, onExit }) {
           <h1>{meta.name}</h1>
         </div>
         <div className="stage-meters">
+          {camera === 'on' && <CameraViewSwitch value={cameraView} onChange={changeCameraView} />}
           {tracking && <span className="chip">{handsText}</span>}
           {tracking && faceTracker === 'ready' && (
             <span className="chip">{stats.face ? 'Face found' : 'No face in view'}</span>
@@ -384,7 +420,10 @@ export default function Stage({ instrumentId, onExit }) {
       {tracking && perfOpen && (
         <PerfPanel
           stats={stats}
-          runsOn={trackerRef.current?.delegate === 'GPU' ? graphics.renderer : 'CPU only'}
+          runsOn={
+            (trackerRef.current?.delegate === 'GPU' ? graphics.renderer : 'CPU only') +
+            (trackerRef.current?.inWorker ? ', in the background' : ', on the page')
+          }
           tracksFace={faceTracker === 'ready'}
           problems={problems}
           onHide={() => setPerfOpen(false)}
@@ -423,6 +462,49 @@ export default function Stage({ instrumentId, onExit }) {
       )}
     </div>
   );
+}
+
+const CAMERA_VIEWS = [
+  ['dim', 'Dim'],
+  ['normal', 'Normal'],
+  ['blackout', 'Blackout'],
+];
+
+// Dim: a dark, grey camera picture, so the instrument stands out.
+// Blackout: no picture at all, only the tracked lines of your hands, glowing.
+function CameraViewSwitch({ value, onChange }) {
+  return (
+    <div className="view-switch" role="radiogroup" aria-label="Camera picture">
+      {CAMERA_VIEWS.map(([view, label]) => (
+        <button
+          key={view}
+          type="button"
+          role="radio"
+          aria-checked={value === view}
+          onClick={() => onChange(view)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Settings remembered between visits (if the browser allows storage)
+function readSetting(name, fallback) {
+  try {
+    return localStorage.getItem(`liveplay.${name}`) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveSetting(name, value) {
+  try {
+    localStorage.setItem(`liveplay.${name}`, value);
+  } catch {
+    // private browsing: just don't remember
+  }
 }
 
 const CONTROL_KEYS = [

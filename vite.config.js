@@ -6,4 +6,6 @@ import react from '@vitejs/plugin-react';
 // static host (Vercel, Netlify, GitHub Pages) can serve.
 export default defineConfig({
   plugins: [react()],
+  // The tracking worker is an ES module (it imports MediaPipe)
+  worker: { format: 'es' },
 });

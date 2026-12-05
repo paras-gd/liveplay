@@ -9,7 +9,13 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'node_modules', '@mediapipe', 'tasks-vision', 'wasm');
 const target = join(root, 'public', 'mediapipe');
-const files = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm'];
+// The plain runtime for the page, and the module build for the tracking worker
+const files = [
+  'vision_wasm_internal.js',
+  'vision_wasm_internal.wasm',
+  'vision_wasm_module_internal.js',
+  'vision_wasm_module_internal.wasm',
+];
 
 mkdirSync(target, { recursive: true });
 for (const file of files) cpSync(join(source, file), join(target, file));

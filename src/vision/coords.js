@@ -46,6 +46,9 @@ export function toViewHands(result, transform) {
 // no face in view.
 const LIPS = { top: 13, bottom: 14, corner1: 61, corner2: 291 };
 const EYES = [33, 263]; // outer corners
+// The lips' outlines, in order around each loop (from MediaPipe's face mesh)
+const LIP_OUTER = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
+const LIP_INNER = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
 
 export function toViewFace(result, transform) {
   const landmarks = result.faceLandmarks?.[0];
@@ -68,6 +71,7 @@ export function toViewFace(result, transform) {
     size: Math.hypot(eye2.x - eye1.x, eye2.y - eye1.y),
     // Head tilt (radians), from the line between the eyes
     tilt: Math.atan2(eye1.y - eye2.y, eye1.x - eye2.x),
+    lips: { outer: LIP_OUTER.map(at), inner: LIP_INNER.map(at) },
     scores,
   };
 }

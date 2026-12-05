@@ -124,4 +124,5 @@ Every note of every scale measured within 2 cents of perfect pitch.
 
 ## Next step
 
-All five instruments are playable. Next: polish, publish the project on GitHub, and write the post.
+[Step 6: Smoothness, and a synth](06-synth-and-smoothness.md): why the app felt laggy and how
+tracking moved to a background thread, plus a two-handed theremin synth.

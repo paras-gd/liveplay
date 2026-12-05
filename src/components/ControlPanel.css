@@ -125,6 +125,33 @@
   background: rgb(255 255 255 / 0.12);
 }
 
+.amp-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amp-select select {
+  padding: 4px 28px 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 14px center / 5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 9px center / 5px 5px no-repeat,
+    rgb(0 0 0 / 0.32);
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color-scheme: dark;
+  appearance: none;
+  cursor: pointer;
+}
+
+.amp-select select:hover {
+  background-color: rgb(0 0 0 / 0.45);
+}
+
 @media (max-width: 640px) {
   .amp-panel {
     flex-direction: column;

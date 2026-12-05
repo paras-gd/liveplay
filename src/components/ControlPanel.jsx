@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import './ControlPanel.css';
 
-// The amp panel: knobs, switches and presets that an instrument declares in
-// its `controls`. It looks like one more pedal from the board, lying along
+// The amp panel: knobs, switches, drop-down lists and presets that an
+// instrument declares in its `controls`. It looks like one more pedal from the board, lying along
 // the bottom of the screen.
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -88,6 +88,23 @@ function Switch({ id, label, options, value, onChange }) {
   );
 }
 
+// A drop-down list, for choices too many to show as a switch (the synth's
+// 23 sounds)
+function Select({ id, label, options, value, onChange }) {
+  return (
+    <label className="amp-select">
+      <span className="amp-switch-label">{label}</span>
+      <select aria-label={label} value={value} onChange={(e) => onChange(id, e.target.value)}>
+        {options.map(([option, text]) => (
+          <option key={option} value={option}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export default function ControlPanel({ controls, values, onChange, onPreset, panelRef }) {
   const matches = (preset) => Object.entries(preset.values).every(([id, v]) => values[id] === v);
   return (
@@ -98,6 +115,9 @@ export default function ControlPanel({ controls, values, onChange, onPreset, pan
         ))}
       </div>
       <div className="amp-side">
+        {controls.selects?.map((select) => (
+          <Select key={select.id} {...select} value={values[select.id]} onChange={onChange} />
+        ))}
         {controls.switches?.map((sw) => (
           <Switch key={sw.id} {...sw} value={values[sw.id]} onChange={onChange} />
         ))}
