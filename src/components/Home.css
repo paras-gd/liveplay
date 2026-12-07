@@ -20,18 +20,26 @@
   overflow-x: clip;
 }
 
-/* Top bar, like metalab's: the name in the middle, small notes either side */
+/* Top bar, like metalab's: the logo in the middle, small notes either side.
+   The logo floats in the empty space between the headline and its copy, so
+   it takes no room from the page: the instruments stay as big as they were
+   without it. */
 .home-bar {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 24px;
 }
 
 .home-logo {
+  position: absolute;
+  top: 0;
+  left: 50%;
   display: block;
   width: auto;
   height: clamp(72px, 12vh, 128px);
+  transform: translateX(-50%);
 }
 
 .home-note {
@@ -400,6 +408,11 @@
   .home-bar {
     grid-template-columns: 1fr;
     justify-items: center;
+  }
+  /* Phones scroll anyway, so here the logo simply sits at the top */
+  .home-logo {
+    position: static;
+    transform: none;
   }
   .home-note {
     display: none;
