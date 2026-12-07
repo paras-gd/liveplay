@@ -10,7 +10,8 @@
     "dev": "vite",
     "prebuild": "node scripts/copy-mediapipe.mjs",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "node scripts/deploy-pages.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",

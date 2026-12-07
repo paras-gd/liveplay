@@ -1,5 +1,8 @@
 # LivePlay
 
+**Play it: [paras-gd.github.io/liveplay](https://paras-gd.github.io/liveplay/)** (Chrome or Edge, with
+a webcam)
+
 Play instruments in the air with your webcam. Pick an instrument from the line-up, hold your hands
 up to the camera, and play. Hand tracking and sound run entirely in the browser: no install, no
 controller, and your video never leaves your device.
@@ -36,6 +39,16 @@ strings over the body, press 1 to 4 for chords and Space to strum. On the violin
 and move it sideways to bow; its height picks the note. On the flute, hold the mouse on the strip
 of notes at the top, or press 1 to 9; with a camera but no face tracking, hold Space to blow. On
 the synth, hold the mouse and move it: left to right is low to high, up is louder.
+
+## Deploying
+
+```bash
+npm run deploy
+```
+
+builds the site for `/liveplay/` (the folder GitHub Pages serves it from) and pushes the built
+files to the `gh-pages` branch, which GitHub Pages serves. It's live a minute or two later. See
+`scripts/deploy-pages.mjs`.
 
 ## How it works
 
@@ -98,7 +111,7 @@ src/
   instruments/flute/       flute: breath from your mouth, finger-count notes
   instruments/synth/       synth: two theremin voices, gestures, 23 sounds
 public/sounds/             recorded drum, guitar, violin and flute samples (MP3)
-scripts/                   MediaPipe copy step, sample builders (drums, guitar, violin, flute)
+scripts/                   MediaPipe copy step, sample builders, deploy to GitHub Pages
 docs/learn/                notes explaining each build step
 ```
 
