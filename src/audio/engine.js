@@ -23,6 +23,10 @@ function ensureContext() {
 // Must be called from a click or key press: browsers keep audio muted until
 // the user interacts with the page.
 export async function unlockAudio() {
+  // On an iPhone, web audio normally goes quiet when the ringer switch is on
+  // silent, like a ringtone. Marking it as "playback" makes it play like
+  // music or a video does. (Safari 17 and later; other browsers ignore it.)
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
   ensureContext();
   if (Tone.getContext().state !== 'running') await Tone.start();
 }

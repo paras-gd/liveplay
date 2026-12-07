@@ -14,11 +14,13 @@ export async function requestCamera() {
   }
   // Full HD where the webcam has it, for a sharper picture on big screens.
   // Tracking doesn't need it (tracking.js shrinks each frame to 1280 wide
-  // first), so a 720p webcam works just as well.
+  // first), so a 720p webcam works just as well. Phones get 720p: their
+  // screens are small, and every pixel costs battery.
+  const hd = isPhone() ? [1280, 720] : [1920, 1080];
   const video = {
     facingMode: 'user',
-    width: { ideal: 1920 },
-    height: { ideal: 1080 },
+    width: { ideal: hd[0] },
+    height: { ideal: hd[1] },
     frameRate: { ideal: 60, min: 24 },
   };
   try {
@@ -37,6 +39,11 @@ export async function requestCamera() {
   } catch (err) {
     throw new CameraError(codeFor(err), err.message);
   }
+}
+
+// A touch screen as the main pointer, and a small one
+function isPhone() {
+  return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 }
 
 export function stopCamera(stream) {

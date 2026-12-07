@@ -17,6 +17,9 @@ import {
 const TIPS = [8, 12, 16, 20]; // index, middle, ring, pinky fingertips
 const START = FLUTE_PRESETS.find((p) => p.id === 'concert').values;
 const MANUAL_BREATH = 0.8; // Space or the mouse
+const KEY_HINT = 'Show your face to the camera, or hold Space, to blow';
+const TOUCH_HINT = 'Show your face, or hold a note, to blow';
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 export function create() {
   const sound = createFluteSound(getMasterBus());
@@ -111,7 +114,7 @@ export function create() {
       drawNoteStrip(ctx, view, notes, current);
       drawFlute(ctx, flute, { open: current, level });
       drawAir(ctx, flute, level, now);
-      const hint = face || spaceHeld || mouse ? null : 'Show your face to the camera, or hold Space, to blow';
+      const hint = face || spaceHeld || mouse ? null : TOUCH ? TOUCH_HINT : KEY_HINT;
       drawBreathMeter(ctx, view, face, level, hint);
     },
 

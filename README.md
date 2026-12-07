@@ -34,6 +34,10 @@ Open http://localhost:5173 in Chrome or Edge and allow camera access. The hand-t
 At the top of every instrument, a switch sets the camera picture: Dim, Normal, or Blackout, which
 hides the camera and shows only your hands (and lips) as glowing lines.
 
+On a phone, prop it up so both hands are free. The sound controls fold into a Sound button and the
+instructions into a How to play button, and the instruments lay themselves out for an upright
+screen. Without a camera, play by touch: tap the drums, drag across the guitar strings.
+
 No camera? On the drum kit, click the pads or press keys 1 to 8. On the guitars, drag across the
 strings over the body, press 1 to 4 for chords and Space to strum. On the violin, hold the mouse
 and move it sideways to bow; its height picks the note. On the flute, hold the mouse on the strip
@@ -47,8 +51,9 @@ npm run deploy
 ```
 
 builds the site for `/liveplay/` (the folder GitHub Pages serves it from) and pushes the built
-files to the `gh-pages` branch, which GitHub Pages serves. It's live a minute or two later. See
-`scripts/deploy-pages.mjs`.
+files to the `gh-pages` branch, which GitHub Pages serves. It's live a minute or two later.
+`npm run deploy:preview` publishes a test copy at `/liveplay/next/` instead, for trying a change on
+a phone (phones only allow the camera on https sites). See `scripts/deploy-pages.mjs`.
 
 ## How it works
 
@@ -126,6 +131,7 @@ Each build step has a write-up explaining how it works:
 5. [Flute](docs/learn/05-flute.md)
 6. [Synth, and why it felt laggy](docs/learn/06-synth-and-smoothness.md)
 7. [A new look](docs/learn/07-a-new-look.md)
+8. [Phones](docs/learn/08-phones.md)
 
 ## Credits
 

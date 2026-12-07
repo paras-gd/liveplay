@@ -48,6 +48,37 @@ export default function Stage({ instrumentId, onExit }) {
   // the tracked lines). Remembered for next time.
   const [cameraView, setCameraView] = useState(() => readSetting('cameraView', 'normal'));
   const cameraViewRef = useRef(cameraView);
+  // Phones: the sound controls fold into a "Sound" button, and how to play
+  // into a "How to play" button, so the instrument has the screen
+  const smallScreen = useMediaQuery(SMALL_SCREEN);
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const [howToPinned, setHowToPinned] = useState(null); // null: automatic
+
+  // Keep the screen on while you play: with your hands in the air, nothing
+  // touches the screen, and a phone would dim and lock itself.
+  useEffect(() => {
+    if (!navigator.wakeLock) return undefined;
+    let lock = null;
+    let done = false;
+    const acquire = () => {
+      if (document.visibilityState !== 'visible') return;
+      navigator.wakeLock.request('screen').then(
+        (next) => {
+          if (done) next.release();
+          else lock = next;
+        },
+        () => {}, // refused (battery saver, or not allowed): the screen just sleeps as usual
+      );
+    };
+    acquire();
+    // The browser drops the lock when you switch away; take it again on return
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      done = true;
+      document.removeEventListener('visibilitychange', acquire);
+      lock?.release().catch(() => {});
+    };
+  }, []);
 
   // 1. Camera: ask for the webcam and attach it to the <video>.
   useEffect(() => {
@@ -336,6 +367,7 @@ export default function Stage({ instrumentId, onExit }) {
 
   function onCanvasPointerDown(e) {
     turnSoundOn();
+    setControlsOpen(false);
     e.currentTarget.setPointerCapture(e.pointerId);
     forwardPointer('pointerDown', e);
   }
@@ -373,10 +405,19 @@ export default function Stage({ instrumentId, onExit }) {
   const problemKey = problems.map((p) => p.id).join();
 
   // Open the performance panel by itself when something new is holding
-  // tracking back, so you see the fix without having to look for it.
+  // tracking back, so you see the fix without having to look for it. (Not on
+  // a phone, where it would cover the instrument: the fps button's red dot
+  // says there's something to see.)
   useEffect(() => {
-    if (problemKey) setPerfOpen(true);
-  }, [problemKey]);
+    if (problemKey && !smallScreen) setPerfOpen(true);
+  }, [problemKey, smallScreen]);
+
+  // Without a camera, play by touch or with the mouse and keys
+  const byHand = TOUCH ? ['Touch', meta.noCameraTouch] : ['Mouse and keys', meta.noCamera];
+  const howToSteps = cameraUnavailable
+    ? [byHand]
+    : [...(TOUCH && smallScreen ? [PHONE_STEP] : []), ...meta.howTo];
+  const howToOpen = howToPinned ?? !compactHowTo;
 
   return (
     <div
@@ -420,7 +461,7 @@ export default function Stage({ instrumentId, onExit }) {
           {tracking && faceTracker === 'ready' && (
             <span className="pill chip">{stats.face ? 'Face found' : 'No face in view'}</span>
           )}
-          {faceTracker === 'failed' && <span className="pill chip">Face tracking didn’t load</span>}
+          {faceTracker === 'failed' && <span className="pill chip chip-alert">Face tracking didn’t load</span>}
           {tracking && (
             <button
               type="button"
@@ -462,23 +503,52 @@ export default function Stage({ instrumentId, onExit }) {
 
       {!audioOn && (
         <button type="button" className="pill sound-gate" onClick={turnSoundOn}>
-          Sound is off. Click here or press any key to turn it on.
+          {TOUCH
+            ? 'Sound is off. Tap here to turn it on.'
+            : 'Sound is off. Click here or press any key to turn it on.'}
         </button>
       )}
 
-      <HowToPlay
-        steps={cameraUnavailable ? [['Mouse and keys', meta.noCamera]] : meta.howTo}
-        noCamera={cameraUnavailable ? null : meta.noCamera}
-        compact={compactHowTo}
-      />
+      {smallScreen ? (
+        <div className="stage-dock">
+          {howToOpen ? (
+            <HowToPlay
+              steps={howToSteps}
+              noCamera={cameraUnavailable ? null : byHand[1]}
+              onClose={() => setHowToPinned(false)}
+            />
+          ) : (
+            <button type="button" className="pill" onClick={() => setHowToPinned(true)}>
+              How to play
+            </button>
+          )}
+          {controls && (
+            <button
+              type="button"
+              className="pill dock-sound"
+              aria-expanded={controlsOpen}
+              onClick={() => setControlsOpen((open) => !open)}
+            >
+              Sound
+            </button>
+          )}
+        </div>
+      ) : (
+        <HowToPlay
+          steps={howToSteps}
+          noCamera={cameraUnavailable ? null : byHand[1]}
+          compact={compactHowTo}
+        />
+      )}
 
-      {controls && (
+      {controls && (!smallScreen || controlsOpen) && (
         <ControlPanel
           panelRef={panelRef}
           controls={controls}
           values={controlValues}
           onChange={changeControl}
           onPreset={applyPreset}
+          onClose={smallScreen ? () => setControlsOpen(false) : null}
         />
       )}
     </div>
@@ -489,16 +559,43 @@ export default function Stage({ instrumentId, onExit }) {
 // from 2x to 1.5x resolution
 const DRAW_BUDGET_MS = 4;
 
+// What counts as a phone-sized screen (matches the CSS)
+const SMALL_SCREEN = '(max-width: 760px), (max-height: 500px)';
+// A touch screen is the main way to point (a phone or tablet)
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const PHONE_STEP = ['Phone', 'Prop it up so both hands are free.'];
+
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const list = matchMedia(query);
+    const update = () => setMatches(list.matches);
+    list.addEventListener('change', update);
+    return () => list.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
 // How to play, one line per hand (or gesture), in big italic type along the
-// bottom left
-function HowToPlay({ steps, noCamera, compact }) {
+// bottom left. On a phone it's a card in the bottom corner that you can close.
+function HowToPlay({ steps, noCamera, compact = false, onClose = null }) {
   return (
-    <section className="howto" data-compact={compact || undefined} aria-label="How to play">
+    <section
+      className="howto"
+      data-compact={compact || undefined}
+      data-card={onClose ? 'yes' : undefined}
+      aria-label="How to play"
+    >
+      {onClose && (
+        <button type="button" className="howto-close" onClick={onClose} aria-label="Close how to play">
+          ×
+        </button>
+      )}
       <dl>
-        {steps.map(([who, what]) => (
+        {steps.map(([who, what, whatByTouch]) => (
           <div key={who} className="howto-step">
             <dt>{who}</dt>
-            <dd>{what}</dd>
+            <dd>{(TOUCH && whatByTouch) || what}</dd>
           </div>
         ))}
       </dl>

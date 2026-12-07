@@ -12,15 +12,21 @@
 // hand that holds the chords.
 
 const NECK_TILT = (12 * Math.PI) / 180; // neck rises 12° toward the headstock
+// On an upright (portrait) screen the guitar stands up steeply instead, so it
+// can be longer than the screen is wide. Everything else (strumming, the
+// strings, the frets) works in the guitar's own u/v axes, so it all follows.
+const UPRIGHT_TILT = (55 * Math.PI) / 180;
 
 // `geometry` gives positions along the guitar in guitar lengths:
 //   bridge, strumStart, strumEnd, neckJoint, nut, headEnd, nutSpread, bridgeSpread
 export function layoutGuitar({ width, height }, geometry) {
-  const length = Math.min(width, height * 1.7) * 0.6;
-  const origin = { x: width * 0.66, y: height * 0.58 };
+  const upright = height > width * 1.1;
+  const tilt = upright ? UPRIGHT_TILT : NECK_TILT;
+  const length = upright ? Math.min(width * 1.05, height * 0.52) : Math.min(width, height * 1.7) * 0.6;
+  const origin = upright ? { x: width * 0.67, y: height * 0.66 } : { x: width * 0.66, y: height * 0.58 };
   // Unit vectors of the guitar's axes on screen
-  const du = { x: -Math.cos(NECK_TILT), y: -Math.sin(NECK_TILT) };
-  const dv = { x: -Math.sin(NECK_TILT), y: Math.cos(NECK_TILT) };
+  const du = { x: -Math.cos(tilt), y: -Math.sin(tilt) };
+  const dv = { x: -Math.sin(tilt), y: Math.cos(tilt) };
   const g = geometry;
   const at = (fraction) => fraction * length;
 

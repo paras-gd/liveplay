@@ -13,6 +13,9 @@
   min-height: 540px;
   margin: 0 auto;
   padding: 18px var(--pad) 28px;
+  /* Clear of a phone's notch and rounded corners */
+  padding-left: max(var(--pad), env(safe-area-inset-left));
+  padding-right: max(var(--pad), env(safe-area-inset-right));
   /* The spotlights at either end may reach past the page's edge */
   overflow-x: clip;
 }
@@ -25,10 +28,10 @@
   gap: 24px;
 }
 
-.home-wordmark {
-  font-size: 1.125rem;
-  font-weight: 560;
-  letter-spacing: -0.02em;
+.home-logo {
+  display: block;
+  width: auto;
+  height: clamp(72px, 12vh, 128px);
 }
 
 .home-note {
@@ -396,7 +399,7 @@
   }
   .home-bar {
     grid-template-columns: 1fr;
-    justify-items: start;
+    justify-items: center;
   }
   .home-note {
     display: none;

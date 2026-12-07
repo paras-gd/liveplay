@@ -162,3 +162,56 @@
     gap: 10px;
   }
 }
+
+/* Phones: the panel is a sheet that slides up from the bottom when you tap
+   "Sound", with a Done button. In a short landscape window it lays out in a
+   row, so it doesn't cover the whole picture. */
+@media (max-width: 760px), (max-height: 500px) {
+  .amp-panel[data-sheet] {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: auto;
+    max-width: none;
+    max-height: 78vh;
+    padding: 14px calc(16px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
+    overflow-y: auto;
+    border-radius: 22px 22px 0 0;
+    transform: none;
+    animation: sheet-up 280ms var(--ease-out);
+  }
+  .amp-panel[data-sheet] .amp-knobs {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .amp-panel[data-sheet] .amp-side {
+    align-items: center;
+  }
+  .amp-done {
+    align-self: flex-end;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 560px) {
+  .amp-panel[data-sheet] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-top: 46px;
+  }
+  .amp-done {
+    position: absolute;
+    top: 10px;
+    right: calc(14px + env(safe-area-inset-right));
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}

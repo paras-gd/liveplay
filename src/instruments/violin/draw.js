@@ -14,7 +14,9 @@ export const STRINGS = [55, 62, 69, 76];
 // The violin's own axes, like the guitars': u along the strings toward the
 // scroll, v across them. Lengths are in violin lengths.
 export function layoutViolin({ width, height }) {
-  const length = Math.min(height, width / 1.6) * 0.62;
+  // On an upright phone the violin can use the height
+  const reach = height > width * 1.1 ? Math.min(height * 0.88, width * 1.5) : Math.min(height, width / 1.6);
+  const length = reach * 0.62;
   const origin = { x: width * 0.6, y: height * 0.6 };
   const du = { x: -Math.sin(TILT), y: -Math.cos(TILT) };
   const dv = { x: Math.cos(TILT), y: -Math.sin(TILT) };

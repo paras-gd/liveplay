@@ -34,8 +34,11 @@ export function scaleNotes(scale) {
 
 // The part of the screen the bands cover, in pixels: from just under the top
 // bar down to just above the control panel. Picking and drawing both use this,
-// so the note you hear is always the band you see.
+// so the note you hear is always the band you see. On a short screen (a phone
+// held sideways) the bar is one slim row and the control panel folds into a
+// button, so the ladder can use nearly all the height.
 export function ladderBounds(viewHeight) {
+  if (viewHeight < 500) return { top: 58, bottom: viewHeight - 58 };
   return { top: 0.12 * viewHeight, bottom: Math.min(0.84 * viewHeight, viewHeight - 150) };
 }
 

@@ -105,10 +105,22 @@ function Select({ id, label, options, value, onChange }) {
   );
 }
 
-export default function ControlPanel({ controls, values, onChange, onPreset, panelRef }) {
+// onClose: on a phone the panel is a sheet that slides up from the bottom,
+// with a Done button
+export default function ControlPanel({ controls, values, onChange, onPreset, panelRef, onClose = null }) {
   const matches = (preset) => Object.entries(preset.values).every(([id, v]) => values[id] === v);
   return (
-    <section ref={panelRef} className="amp-panel" aria-label="Sound controls">
+    <section
+      ref={panelRef}
+      className="amp-panel"
+      data-sheet={onClose ? 'yes' : undefined}
+      aria-label="Sound controls"
+    >
+      {onClose && (
+        <button type="button" className="pill pill-solid amp-done" onClick={onClose}>
+          Done
+        </button>
+      )}
       <div className="amp-knobs">
         {controls.knobs.map((knob) => (
           <Knob key={knob.id} {...knob} value={values[knob.id]} onChange={onChange} />

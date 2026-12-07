@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { INSTRUMENTS } from '../data/instruments.js';
 import { INSTRUMENT_ART } from './InstrumentArt.jsx';
+// The LivePlay logo, in white. Its black background was turned into
+// transparency (each pixel is white, as opaque as it was bright), so its
+// soft edges sit on the page exactly as they did on black.
+import logo from '../assets/liveplay-logo.webp';
 import './Home.css';
 
 // The home page: a headline, then the six instruments standing in a row on
@@ -22,7 +26,7 @@ export default function Home({ onPlay, onPrefetch, returnedFrom }) {
     <div className="home">
       <header className="home-bar">
         <p className="home-note">Hand tracking runs on your device. Your video never leaves the browser.</p>
-        <span className="home-wordmark">LivePlay</span>
+        <img className="home-logo" src={logo} alt="LivePlay" width="379" height="313" />
         <p className="home-note home-note-end">Best in Chrome or Edge, in a well-lit room</p>
       </header>
 

@@ -143,8 +143,10 @@ export function drawAir(ctx, flute, level, now) {
 // The strip of notes along the top: what each number of raised fingers
 // plays. The mouse picks from it too, so picking and drawing share it.
 export function stripBounds(view) {
-  const left = view.width * 0.1;
-  const right = view.width * 0.9;
+  // On a narrow (phone) screen the strip runs nearly edge to edge
+  const margin = view.width < 600 ? 0.03 : 0.1;
+  const left = view.width * margin;
+  const right = view.width * (1 - margin);
   return { left, right, top: Math.max(72, view.height * 0.11), height: 52, cell: (right - left) / NOTE_COUNT };
 }
 

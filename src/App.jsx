@@ -19,11 +19,18 @@ function loadStage() {
 }
 
 // The audio engine (Tone.js, the biggest library here) loads with the
-// instrument page, not with the home page. Chrome lets sound start once you
-// have clicked anywhere on the page, so unlocking it a moment after the click
-// still works; if a browser refuses, the stage shows a "Sound is off" button.
-const loadAudio = () => import('./audio/engine.js');
-const unlockAudio = () => loadAudio().then((engine) => engine.unlockAudio());
+// instrument page, not with the home page: it starts loading as soon as you
+// point at (or touch) an instrument. By the time you click, it's usually
+// ready, and sound is unlocked inside the click itself, which iPhones
+// require. If it isn't ready yet, Chrome still allows it a moment later; if
+// a browser refuses, the stage shows a "Sound is off" button.
+let engine = null;
+const loadAudio = () =>
+  import('./audio/engine.js').then((module) => {
+    engine = module;
+    return module;
+  });
+const unlockAudio = () => (engine ? engine.unlockAudio() : loadAudio().then((m) => m.unlockAudio()));
 
 // How long the struck instrument rings before the page changes
 const HIT_MS = 280;

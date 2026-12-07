@@ -30,12 +30,13 @@ export function createPads() {
 
 // Converts the kit's fractions to pixels for the current screen size and
 // returns the kit's box. The kit takes about 60% of a wide screen and sits
-// low, so your hands reach it at chest height.
+// low, so your hands reach it at chest height. On an upright phone the
+// picture is tall and your hands are in its middle, so the kit sits higher.
 export function layoutKit(pads, { width, height }) {
   const widthShare = width < 760 ? 0.94 : 0.62;
   const boxWidth = Math.min(width * widthShare, height * 0.64 * KIT_ASPECT);
   const boxHeight = boxWidth / KIT_ASPECT;
-  const floor = height - Math.min(100, height * 0.12); // clear of the hint at the bottom
+  const floor = height > width ? height * 0.74 : height - Math.min(100, height * 0.12); // clear of the hint at the bottom
   const kit = {
     left: (width - boxWidth) / 2,
     top: floor - boxHeight,

@@ -146,3 +146,7 @@ goes quiet.
    the glow, the knob pointers and the how-to labels all follow.
 3. **A slower transition.** In `transitions.js`, change `duration` to 2000 to watch the circle grow
    in slow motion.
+
+## Next step
+
+[Step 8: Phones](08-phones.md): the play screens on a phone, upright or sideways.
