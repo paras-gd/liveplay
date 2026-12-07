@@ -1,22 +1,23 @@
-// The instrument catalog. The pedalboard renders one pedal per entry, and the
+// The instrument catalog. The home page shows one drawing per entry, and the
 // stage uses `load` to fetch the instrument's code only when you open it
-// (a dynamic import, so the board loads fast).
+// (a dynamic import, so the home page loads fast).
+//
+// howTo is a list of [who, what] steps, shown big on the play screen until
+// your hands are in view. noCamera says how to play with a mouse and keys.
 //
 // To add an instrument later: build it in src/instruments/<id>/index.js with a
-// `create()` function, then set `playable: true` and add a `load` here.
+// `create()` function, add an entry here, a drawing in
+// components/InstrumentArt.jsx and a --light-<id> colour in styles/tokens.css.
 
 export const INSTRUMENTS = [
   {
     id: 'drums',
     name: 'Drum kit',
-    ink: 'dark',
-    blurb: 'Touch a drum with a fingertip to play it',
-    knobs: [
-      ['kit', -35],
-      ['room', 40],
+    blurb: 'Tap the drums with a fingertip',
+    howTo: [
+      ['Fingertip', 'Touch a drum to hit it. Move faster to hit harder.'],
+      ['Again', 'Lift your finger off, then tap down to play it again.'],
     ],
-    howTo:
-      'Move a fingertip onto a drum to play it. Move faster for a harder hit. To repeat a drum, lift your finger and tap down again.',
     noCamera: 'Click the pads or press keys 1 to 8.',
     playable: true,
     load: () => import('../instruments/drums/index.js'),
@@ -24,15 +25,11 @@ export const INSTRUMENTS = [
   {
     id: 'electric',
     name: 'Electric guitar',
-    ink: 'light',
-    blurb: 'Chord hand, strum hand, amp with real gain',
-    knobs: [
-      ['gain', 125],
-      ['bass', -20],
-      ['treble', 45],
+    blurb: 'Fingers pick the chord, strum the air',
+    howTo: [
+      ['Left hand', 'Raise one to four fingers to pick a chord. A fist mutes.'],
+      ['Right hand', 'Sweep your index finger across the strings over the body.'],
     ],
-    howTo:
-      'Left hand: raise 1 to 4 fingers to pick a chord, or make a fist to mute. Right hand: sweep your index finger across the strings over the body to strum.',
     noCamera: 'Drag across the strings over the body, press 1 to 4 for chords and Space to strum.',
     playable: true,
     load: () => import('../instruments/electric/index.js'),
@@ -40,14 +37,11 @@ export const INSTRUMENTS = [
   {
     id: 'acoustic',
     name: 'Acoustic guitar',
-    ink: 'light',
-    blurb: 'Raised fingers pick the chord',
-    knobs: [
-      ['body', 10],
-      ['bright', -40],
+    blurb: 'Real recordings, a capo, six strings',
+    howTo: [
+      ['Left hand', 'Raise one to four fingers to pick a chord. A fist mutes.'],
+      ['Right hand', 'Sweep your index finger across the strings over the sound hole.'],
     ],
-    howTo:
-      'Left hand: raise 1 to 4 fingers to pick a chord, or make a fist to mute. Right hand: sweep your index finger across the strings over the sound hole to strum.',
     noCamera: 'Drag across the strings over the sound hole, press 1 to 4 for chords and Space to strum.',
     playable: true,
     load: () => import('../instruments/acoustic/index.js'),
@@ -55,14 +49,12 @@ export const INSTRUMENTS = [
   {
     id: 'violin',
     name: 'Violin',
-    ink: 'light',
-    blurb: 'Bow side to side, hand height sets the note',
-    knobs: [
-      ['bow', -60],
-      ['vibrato', 25],
+    blurb: 'Height picks the note, sway to bow',
+    howTo: [
+      ['Left hand', 'Raise or lower it to pick a note on the ladder.'],
+      ['Right hand', 'Move it side to side to bow. Bow faster to play louder.'],
+      ['One hand', 'Can do both at once.'],
     ],
-    howTo:
-      'Left hand: its height picks the note on the ladder. Right hand: move it sideways to bow; bow faster to play louder. One hand alone can do both.',
     noCamera: 'Hold the mouse and move sideways to bow; its height picks the note. Or press 1 to 8.',
     playable: true,
     load: () => import('../instruments/violin/index.js'),
@@ -70,14 +62,11 @@ export const INSTRUMENTS = [
   {
     id: 'flute',
     name: 'Flute',
-    ink: 'dark',
-    blurb: 'Blow to play, raised fingers pick the note',
-    knobs: [
-      ['air', 55],
-      ['tone', -15],
+    blurb: 'Blow to play, fingers pick the note',
+    howTo: [
+      ['Lips', 'Purse them to blow, or hold Space.'],
+      ['Fingers', 'A fist plays the lowest note. Each finger you raise goes one step higher.'],
     ],
-    howTo:
-      'Purse your lips to blow (or hold Space). A fist plays the lowest note; each finger you raise plays one step higher.',
     noCamera: 'Hold the mouse on the strip of notes at the top and slide along it. Or press 1 to 9.',
     face: true,
     playable: true,
@@ -86,14 +75,12 @@ export const INSTRUMENTS = [
   {
     id: 'synth',
     name: 'Synth',
-    ink: 'light',
-    blurb: 'Pinch for pitch, raise your hand for volume',
-    knobs: [
-      ['glide', -40],
-      ['siren', 70],
+    blurb: 'Pinch for pitch, lift for volume',
+    howTo: [
+      ['Each hand', 'Pinch thumb and index: closer is higher. Raise your hand to play louder.'],
+      ['Gestures', 'Horns hold the note, point adds vibrato, peace sweeps the filter, a fist mutes.'],
+      ['Mouth', 'Open it for a siren.'],
     ],
-    howTo:
-      'Each hand is a voice: pinch thumb and index for pitch (closer is higher), raise your hand for volume. Horns hold, point adds vibrato, peace sweeps the filter, a fist mutes. Open your mouth for a siren.',
     noCamera: 'Hold the mouse and move it: left to right is low to high, up is louder. Or press 1 to 8.',
     face: true,
     playable: true,

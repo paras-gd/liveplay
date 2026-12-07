@@ -11,6 +11,12 @@
 // "rest" follows your lowest scores: it drops quickly (within a quarter of
 // a second) when your mouth relaxes further, and creeps up slowly while
 // you're not blowing. A single glitchy frame barely moves it.
+//
+// A gentle blow and a resting mouth that reads a little high look the same
+// in one frame. Time tells them apart: nobody blows one note for ten
+// seconds, but a resting mouth stays put. So "rest" leaves a gentle blow
+// alone for ten seconds, and only then starts creeping up to it. (It used to
+// creep straight away, which faded gentle notes out within a few seconds.)
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -26,10 +32,12 @@ export function createBreathTracker({
   rise = 0.04, // seconds: how quickly the breath swells
   fall = 0.07, // seconds: how quickly it dies away
   lostAfterMs = 300,
+  gentleMs = 10000, // a gentle "blow" held this long is taken as your resting mouth
 } = {}) {
   let rest = null;
   let level = 0;
   let time = 0;
+  let gentleSince = null; // when a gentle blow began
 
   return {
     // blow: mouthBlow() of this frame. full: the blow score for full breath
@@ -45,9 +53,14 @@ export function createBreathTracker({
       const dt = (now - time) / 1000;
       time = now;
       if (dt <= 0) return level;
-      if (blow < rest) rest += (blow - rest) * (1 - Math.exp(-dt / restDrop));
-      // Creep up only while you're near rest, so a long note doesn't fade
-      else if (blow - rest < margin * 2) rest += restCreep * dt;
+      const above = blow - rest;
+      if (above < margin * 2 && above >= margin) gentleSince ??= now;
+      else gentleSince = null;
+      if (above < 0) rest += above * (1 - Math.exp(-dt / restDrop));
+      // Not blowing: rest may creep up to your mouth
+      else if (above < margin) rest += restCreep * dt;
+      // Blowing gently: only after ten seconds
+      else if (gentleSince !== null && now - gentleSince > gentleMs) rest += restCreep * dt;
       const start = rest + margin;
       const target = clamp((blow - start) / Math.max(0.05, full - start), 0, 1);
       const seconds = target > level ? rise : fall;

@@ -3,7 +3,7 @@ import { noteName, NOTE_COUNT } from './notes.js';
 // Canvas drawing for the flute: a silver flute held at your mouth, its holes
 // opening as you raise fingers, and the strip of notes along the top.
 
-const SILVER = '195, 202, 210'; // the flute pedal's enamel
+const SILVER = '195, 202, 210'; // the flute's silver
 const INK = '241, 236, 226';
 const GOLD = '255, 214, 120';
 const AIR = '150, 220, 255';
@@ -164,10 +164,10 @@ export function drawNoteStrip(ctx, view, notes, current) {
     ctx.fillStyle = lit ? `rgb(${SILVER})` : i % 2 ? 'rgba(28, 30, 36, 0.55)' : 'rgba(28, 30, 36, 0.72)';
     ctx.fillRect(x + 1, top, cell - 2, height);
     ctx.fillStyle = lit ? '#15171b' : `rgba(${INK}, 0.85)`;
-    ctx.font = `${lit ? 800 : 650} ${Math.min(18, Math.round(cell * 0.26))}px "Instrument Sans", system-ui, sans-serif`;
+    ctx.font = `${lit ? 800 : 650} ${Math.min(18, Math.round(cell * 0.26))}px "Hanken Grotesk", system-ui, sans-serif`;
     ctx.fillText(noteName(midi), x + cell / 2, top + height * 0.38);
     ctx.fillStyle = lit ? 'rgba(21, 23, 27, 0.75)' : `rgba(${INK}, 0.55)`;
-    ctx.font = `500 ${Math.min(12, Math.round(cell * 0.18))}px "Instrument Sans", system-ui, sans-serif`;
+    ctx.font = `500 ${Math.min(12, Math.round(cell * 0.18))}px "Hanken Grotesk", system-ui, sans-serif`;
     ctx.fillText(i === 0 ? 'fist' : `${i} up`, x + cell / 2, top + height * 0.74);
   });
   ctx.restore();
@@ -194,7 +194,7 @@ export function drawBreathMeter(ctx, view, face, level, hint) {
   }
   if (hint) {
     const { top, height } = stripBounds(view);
-    ctx.font = '600 15px "Instrument Sans", system-ui, sans-serif';
+    ctx.font = '600 15px "Hanken Grotesk", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.lineWidth = 4;

@@ -5,7 +5,7 @@ import { ladderBounds, noteName } from './notes.js';
 
 const GOLD = '255, 214, 120';
 const INK = '241, 236, 226';
-const ACCENT = 'rgb(108, 75, 166)'; // the violin pedal's purple
+const ACCENT = 'rgb(108, 75, 166)'; // the violin's purple
 const TILT = (25 * Math.PI) / 180; // scroll leans 25° to the left
 
 // Open strings G3, D4, A4, E5 as MIDI notes
@@ -229,7 +229,7 @@ export function drawLadder(ctx, view, notes, current, handY) {
     ctx.fillStyle = active ? ACCENT : i % 2 ? 'rgba(28, 30, 36, 0.55)' : 'rgba(28, 30, 36, 0.72)';
     ctx.fillRect(x, y + 1, width, band - 2);
     ctx.fillStyle = active ? `rgb(${INK})` : `rgba(${INK}, 0.7)`;
-    ctx.font = `${active ? 700 : 600} ${Math.min(15, Math.round(band * 0.5))}px "Instrument Sans", system-ui, sans-serif`;
+    ctx.font = `${active ? 700 : 600} ${Math.min(15, Math.round(band * 0.5))}px "Hanken Grotesk", system-ui, sans-serif`;
     ctx.fillText(noteName(midi), x + width / 2, y + band / 2);
   });
 
@@ -237,7 +237,7 @@ export function drawLadder(ctx, view, notes, current, handY) {
   if (current !== null) {
     const y = top + (notes.length - 1 - current) * band + band / 2;
     ctx.textAlign = 'left';
-    ctx.font = `900 ${Math.round(Math.max(22, band * 1.2))}px "Big Shoulders Display", system-ui, sans-serif`;
+    ctx.font = `400 ${Math.round(Math.max(22, band * 1.2))}px Fraunces, Georgia, serif`;
     ctx.lineWidth = 4;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';

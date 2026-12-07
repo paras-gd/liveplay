@@ -6,6 +6,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  background: var(--black);
+  color-scheme: dark;
 }
 
 body {
@@ -13,22 +15,22 @@ body {
   min-height: 100vh;
   font-family: var(--font-body);
   font-size: var(--step-0);
+  font-weight: 380;
   line-height: 1.5;
+  letter-spacing: -0.01em;
   color: var(--ink);
-  /* A warm stage light falling on the board from above */
-  background:
-    radial-gradient(ellipse 70% 55% at 50% -8%, rgb(255 222 168 / 0.1), transparent 70%),
-    var(--floor);
+  background: var(--black);
   -webkit-font-smoothing: antialiased;
 }
 
 button {
   font: inherit;
+  letter-spacing: inherit;
   color: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -40,6 +42,19 @@ button {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Page transitions (see transitions.js): turn off the browser's default
+   cross-fade, because our script draws its own circle instead. Going back,
+   the instrument page shrinks away on top of the home page. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-transition='back']::view-transition-old(root) {
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

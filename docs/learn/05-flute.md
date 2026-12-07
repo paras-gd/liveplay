@@ -34,7 +34,9 @@ your resting mouth**:
 
 - Its "rest" follows your lowest scores. When your mouth relaxes further, it follows within a
   quarter of a second.
-- It creeps back up slowly, but only while you're not blowing, so a long note doesn't fade.
+- It creeps back up slowly, but only while you're not blowing, so a long note doesn't fade. A
+  gentle blow is left alone for ten seconds before it's taken as your resting mouth (step 7 fixed
+  a bug where gentle notes faded within seconds).
 - A single glitchy frame barely moves it.
 
 Only what's above rest counts. The **Breath** knob sets how far above rest counts as full breath.

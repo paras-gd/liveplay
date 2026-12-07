@@ -41,8 +41,11 @@ function createWorkerTracking() {
       if (tracking.busy) return false;
       tracking.busy = true;
       try {
-        // A copy of the frame, handed to the worker without copying it again
-        const image = await createImageBitmap(video);
+        // A copy of the frame, handed to the worker without copying it again.
+        // Frames wider than 1280 pixels are shrunk on the way: the models
+        // shrink every picture to their own small size anyway, so a Full HD
+        // frame would only cost more to copy, for the same result.
+        const image = await copyFrame(video);
         worker.postMessage({ type: 'detect', image, time, face }, [image]);
       } catch {
         tracking.busy = false; // the video had no frame to copy yet
@@ -87,6 +90,18 @@ function createWorkerTracking() {
       }
     };
     worker.postMessage({ type: 'init', delegate });
+  });
+}
+
+const TRACK_WIDTH = 1280;
+
+function copyFrame(video) {
+  const { videoWidth: width, videoHeight: height } = video;
+  if (width <= TRACK_WIDTH) return createImageBitmap(video);
+  return createImageBitmap(video, {
+    resizeWidth: TRACK_WIDTH,
+    resizeHeight: Math.round((height * TRACK_WIDTH) / width),
+    resizeQuality: 'medium',
   });
 }
 

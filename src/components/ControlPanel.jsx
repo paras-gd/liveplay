@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import './ControlPanel.css';
 
-// The amp panel: knobs, switches, drop-down lists and presets that an
-// instrument declares in its `controls`. It looks like one more pedal from the board, lying along
-// the bottom of the screen.
+// The sound controls: knobs, switches, drop-down lists and presets that an
+// instrument declares in its `controls`, on a strip of dark glass along the
+// bottom of the screen.
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 

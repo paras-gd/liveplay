@@ -122,11 +122,13 @@ export default function Stage({ instrumentId, onExit }) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    // Every canvas pixel costs drawing time, and a sharper canvas than 1.5x
-    // isn't worth it at 144 frames a second (measured: the drum kit takes
-    // 3.3 ms to draw at 1.25x, 6.3 ms at 2x, of a 6.9 ms frame). Without a
-    // graphics card every pixel costs CPU time, so draw at 1x.
-    const maxDpr = getGraphicsInfo().software ? 1 : 1.5;
+    // Draw at up to twice the screen's resolution, so lines stay crisp on
+    // sharp screens. Every canvas pixel costs drawing time, though (the drum
+    // kit took 3.3 ms to draw at 1.25x and 6.3 ms at 2x on a laptop's built-in
+    // graphics, of a 6.9 ms frame at 144 Hz), so if drawing takes longer than
+    // DRAW_BUDGET_MS the canvas steps down to 1.5x. Without a graphics card
+    // every pixel costs CPU time, so draw at 1x.
+    let maxDpr = getGraphicsInfo().software ? 1 : 2;
 
     // Match the canvas's pixel buffer to its size on screen (sharp on retina).
     const resize = () => {
@@ -255,6 +257,10 @@ export default function Stage({ instrumentId, onExit }) {
       // Twice a second, publish stats for the HUD.
       if (now - meter.since >= 500) {
         const next = meter.read(now, hands.length, canWatchFrames, meta.face ? face !== null : null);
+        if (next.drawMs > DRAW_BUDGET_MS && maxDpr > 1.5) {
+          maxDpr = 1.5;
+          resize();
+        }
         setStats((s) => (sameStats(s, next) ? s : next));
         setAudioOn(isAudioRunning());
       }
@@ -345,6 +351,20 @@ export default function Stage({ instrumentId, onExit }) {
   }
 
   const tracking = camera === 'on' && tracker === 'ready';
+  const cameraUnavailable = camera !== 'on' && camera !== 'starting';
+
+  // How to play: big while your hands aren't in view, small once you're
+  // playing. It waits two seconds before growing again, so a hand leaving the
+  // picture for a moment doesn't flash it back up.
+  const [compactHowTo, setCompactHowTo] = useState(false);
+  useEffect(() => {
+    if (stats.hands > 0) {
+      setCompactHowTo(true);
+      return undefined;
+    }
+    const timer = setTimeout(() => setCompactHowTo(false), 2000);
+    return () => clearTimeout(timer);
+  }, [stats.hands]);
   const handsText =
     stats.hands === 0 ? 'No hands in view' : stats.hands === 1 ? '1 hand' : '2 hands';
 
@@ -365,7 +385,7 @@ export default function Stage({ instrumentId, onExit }) {
       data-view={cameraView}
       data-software={graphics.software || undefined}
       style={{
-        '--enamel': `var(--enamel-${meta.id})`,
+        '--light': `var(--light-${meta.id})`,
         ...(panelHeight && { '--panel-height': `${panelHeight}px` }),
       }}
     >
@@ -384,27 +404,27 @@ export default function Stage({ instrumentId, onExit }) {
       />
 
       <header className="stage-bar">
-        <button type="button" className="stage-back" onClick={onExit}>
-          Back to the board
+        <button type="button" className="pill stage-back" onClick={onExit}>
+          All instruments
         </button>
         <div className="stage-title">
           <span
-            className={stats.hands > 0 ? 'stage-led is-on' : 'stage-led'}
+            className={stats.hands > 0 ? 'stage-light is-on' : 'stage-light'}
             title={stats.hands > 0 ? 'Hands detected' : 'No hands detected'}
           />
           <h1>{meta.name}</h1>
         </div>
         <div className="stage-meters">
           {camera === 'on' && <CameraViewSwitch value={cameraView} onChange={changeCameraView} />}
-          {tracking && <span className="chip">{handsText}</span>}
+          {tracking && <span className="pill chip">{handsText}</span>}
           {tracking && faceTracker === 'ready' && (
-            <span className="chip">{stats.face ? 'Face found' : 'No face in view'}</span>
+            <span className="pill chip">{stats.face ? 'Face found' : 'No face in view'}</span>
           )}
-          {faceTracker === 'failed' && <span className="chip">Face tracking didn’t load</span>}
+          {faceTracker === 'failed' && <span className="pill chip">Face tracking didn’t load</span>}
           {tracking && (
             <button
               type="button"
-              className="chip chip-button"
+              className="pill chip chip-button"
               data-warn={problems.length > 0 || undefined}
               aria-expanded={perfOpen}
               aria-controls="perf-panel"
@@ -441,15 +461,16 @@ export default function Stage({ instrumentId, onExit }) {
       )}
 
       {!audioOn && (
-        <button type="button" className="sound-gate" onClick={turnSoundOn}>
+        <button type="button" className="pill sound-gate" onClick={turnSoundOn}>
           Sound is off. Click here or press any key to turn it on.
         </button>
       )}
 
-      <footer className="stage-hint">
-        <p>{meta.howTo}</p>
-        <p className="stage-hint-alt">No camera? {meta.noCamera}</p>
-      </footer>
+      <HowToPlay
+        steps={cameraUnavailable ? [['Mouse and keys', meta.noCamera]] : meta.howTo}
+        noCamera={cameraUnavailable ? null : meta.noCamera}
+        compact={compactHowTo}
+      />
 
       {controls && (
         <ControlPanel
@@ -461,6 +482,32 @@ export default function Stage({ instrumentId, onExit }) {
         />
       )}
     </div>
+  );
+}
+
+// Drawing slower than this (ms per frame, on average) steps the canvas down
+// from 2x to 1.5x resolution
+const DRAW_BUDGET_MS = 4;
+
+// How to play, one line per hand (or gesture), in big italic type along the
+// bottom left
+function HowToPlay({ steps, noCamera, compact }) {
+  return (
+    <section className="howto" data-compact={compact || undefined} aria-label="How to play">
+      <dl>
+        {steps.map(([who, what]) => (
+          <div key={who} className="howto-step">
+            <dt>{who}</dt>
+            <dd>{what}</dd>
+          </div>
+        ))}
+      </dl>
+      {noCamera && (
+        <p className="howto-alt">
+          <span>No camera?</span> {noCamera}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -641,7 +688,7 @@ function PerfPanel({ stats, runsOn, tracksFace, problems, onHide }) {
           so they move at the screen’s frame rate.
         </p>
       ) : null}
-      <button type="button" className="btn-quiet perf-hide" onClick={onHide}>
+      <button type="button" className="pill perf-hide" onClick={onHide}>
         Hide
       </button>
     </section>
@@ -678,11 +725,11 @@ function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
         <p>{problem.body} You can still play with the mouse and keys.</p>
         <div className="status-actions">
           {camera !== 'unsupported' && (
-            <button type="button" className="btn-primary" onClick={onRetry}>
+            <button type="button" className="pill pill-solid" onClick={onRetry}>
               Try again
             </button>
           )}
-          <button type="button" className="btn-quiet" onClick={onDismiss}>
+          <button type="button" className="pill" onClick={onDismiss}>
             Play with mouse and keys
           </button>
         </div>
@@ -700,10 +747,10 @@ function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
           then reload the page.
         </p>
         <div className="status-actions">
-          <button type="button" className="btn-primary" onClick={() => window.location.reload()}>
+          <button type="button" className="pill pill-solid" onClick={() => window.location.reload()}>
             Reload
           </button>
-          <button type="button" className="btn-quiet" onClick={onDismiss}>
+          <button type="button" className="pill" onClick={onDismiss}>
             Play with mouse and keys
           </button>
         </div>
@@ -717,7 +764,7 @@ function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
 function Loading({ text }) {
   return (
     <div className="status-loading" role="status">
-      <span className="loading-knob" aria-hidden="true" />
+      <span className="loading-ring" aria-hidden="true" />
       <span>{text}</span>
     </div>
   );

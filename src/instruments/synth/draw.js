@@ -33,7 +33,7 @@ export function drawPitchRail(ctx, view, settings, voices) {
   ctx.lineTo(right, y);
   ctx.stroke();
   const notes = settings.snap ? scaleMidis(settings.scale) : Array.from({ length: 37 }, (_, i) => 48 + i);
-  ctx.font = '600 11px "Instrument Sans", system-ui, sans-serif';
+  ctx.font = '600 11px "Hanken Grotesk", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = `rgba(${INK}, 0.6)`;
   for (const midi of notes) {
@@ -56,7 +56,7 @@ export function drawPitchRail(ctx, view, settings, voices) {
     ctx.lineTo(x + 7, y - 15);
     ctx.closePath();
     ctx.fill();
-    ctx.font = '700 13px "Instrument Sans", system-ui, sans-serif';
+    ctx.font = '700 13px "Hanken Grotesk", system-ui, sans-serif';
     ctx.fillText(note, x, y - 22);
   }
   ctx.restore();
@@ -80,7 +80,7 @@ export function drawVolumeRail(ctx, view, voices) {
     ctx.lineTo(x + (long ? 7 : 4), y);
   }
   ctx.stroke();
-  ctx.font = '600 11px "Instrument Sans", system-ui, sans-serif';
+  ctx.font = '600 11px "Hanken Grotesk", system-ui, sans-serif';
   ctx.fillStyle = `rgba(${INK}, 0.6)`;
   ctx.textAlign = 'center';
   ctx.fillText('Vol', x, top - 12);
@@ -133,19 +133,19 @@ export function drawHandVoice(ctx, hand, voice, side) {
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
   if (sounding) {
-    ctx.font = '800 22px "Instrument Sans", system-ui, sans-serif';
+    ctx.font = '800 22px "Hanken Grotesk", system-ui, sans-serif';
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
     ctx.strokeText(state.note, hand.palm.x, hand.palm.y - size - 22);
     ctx.fillStyle = `rgb(${color})`;
     ctx.fillText(state.note, hand.palm.x, hand.palm.y - size - 22);
-    ctx.font = '600 11px "Instrument Sans", system-ui, sans-serif';
+    ctx.font = '600 11px "Hanken Grotesk", system-ui, sans-serif';
     ctx.fillStyle = `rgba(${INK}, 0.8)`;
     ctx.fillText(`${Math.round(state.frequency)} Hz`, hand.palm.x, hand.palm.y - size - 8);
   }
   const label = LABELS[state.gesture];
   if (label) {
-    ctx.font = '700 12px "Instrument Sans", system-ui, sans-serif';
+    ctx.font = '700 12px "Hanken Grotesk", system-ui, sans-serif';
     ctx.fillStyle = state.gesture === 'mute' ? 'rgba(255, 120, 120, 0.95)' : `rgb(${color})`;
     ctx.fillText(label, hand.palm.x, hand.palm.y + size + 18);
   }
@@ -202,7 +202,7 @@ export function drawSiren(ctx, face, openness) {
     ctx.arc(x, y, base + openness * grow + pulse * 8, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.font = '700 12px "Instrument Sans", system-ui, sans-serif';
+  ctx.font = '700 12px "Hanken Grotesk", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = `rgb(${COLORS.siren})`;
   ctx.fillText('Siren', x, y + 44 + openness * 40);

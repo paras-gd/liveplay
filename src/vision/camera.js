@@ -12,10 +12,13 @@ export async function requestCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new CameraError('unsupported', 'Camera API not available (needs https or localhost).');
   }
+  // Full HD where the webcam has it, for a sharper picture on big screens.
+  // Tracking doesn't need it (tracking.js shrinks each frame to 1280 wide
+  // first), so a 720p webcam works just as well.
   const video = {
     facingMode: 'user',
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
     frameRate: { ideal: 60, min: 24 },
   };
   try {

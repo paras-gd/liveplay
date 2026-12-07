@@ -162,5 +162,5 @@ The switch remembers your choice for next time.
 
 ## Next step
 
-Polish: the interface, effects and skins for the instruments, then mobile, deployment, and the
-post.
+[Step 7: A new look](07-a-new-look.md): a home page with drawn instruments, a transition into each
+one, and sharper pictures.

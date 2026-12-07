@@ -2,11 +2,11 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--floor);
+  background: var(--black);
   touch-action: none;
 }
 
-/* Your webcam, mirrored like a selfie and dimmed so the kit stands out */
+/* Your webcam, mirrored like a selfie */
 .stage-video {
   position: absolute;
   inset: 0;
@@ -16,12 +16,17 @@
   transform: scaleX(-1);
 }
 
-/* Dims the video. A see-through layer costs far less per frame than a CSS
-   filter on the video, which matters when the browser has no graphics card. */
+/* Dims the video, and darkens the top and bottom edges so the bar and the
+   how-to text stay readable over any picture. It sits under the canvas, so
+   the instrument itself stays bright. A see-through layer costs far less per
+   frame than a CSS filter on the video, which matters without a graphics card. */
 .stage-shade {
   position: absolute;
   inset: 0;
-  background: rgb(16 17 21 / 0.24);
+  background-color: rgb(0 0 0 / 0.2);
+  background-image:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent 16%),
+    linear-gradient(to top, rgb(0 0 0 / 0.66), transparent 38%);
   transition: background-color 300ms ease;
 }
 
@@ -38,50 +43,23 @@
 }
 
 .stage[data-view='dim'] .stage-shade {
-  background-color: rgb(8 9 12 / 0.85);
+  background-color: rgb(0 0 0 / 0.84);
 }
 
 .stage[data-view='blackout'] .stage-shade {
-  background-color: rgb(5 6 8);
+  background-color: rgb(0 0 0);
 }
 
-.view-switch {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid rgb(241 236 226 / 0.16);
-  border-radius: 999px;
-  background: rgb(28 30 36 / 0.7);
-}
-
-.view-switch button {
-  padding: 3px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font-size: var(--step--1);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.view-switch button[aria-checked='true'] {
-  background: var(--ink);
-  color: var(--ink-dark);
-}
-
-.view-switch button:hover:not([aria-checked='true']) {
-  background: rgb(255 255 255 / 0.1);
-}
-
-/* Shown instead of the video while the camera is off */
+/* Shown instead of the video while the camera is off: a faint light from
+   above, in the instrument's colour */
 .stage-backdrop {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1.6px) 0 0 / 6px 6px,
-    radial-gradient(ellipse 60% 50% at 50% 0%, rgb(255 222 168 / 0.08), transparent 70%),
-    var(--board);
+  background: radial-gradient(
+    ellipse 55% 60% at 50% -10%,
+    color-mix(in oklab, var(--light) 16%, transparent),
+    transparent 70%
+  );
   transition: opacity 400ms ease;
 }
 
@@ -97,7 +75,46 @@
   cursor: pointer;
 }
 
-/* Top bar */
+/* ---- Pills: every button and readout on this screen ---- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  font-size: var(--step--1);
+  font-weight: 420;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+button.pill {
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+button.pill:hover {
+  background: var(--pill-hover);
+}
+
+.pill-solid,
+button.pill-solid:hover {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+/* Without a graphics card, a blur behind every pill costs too much */
+.stage[data-software] :is(.pill, .view-switch, .perf-panel, .status-card, .status-loading, .amp-panel) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: var(--glass-solid);
+}
+
+/* ---- Top bar ---- */
 .stage-bar {
   position: absolute;
   inset: 0 0 auto;
@@ -105,8 +122,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px 28px;
-  background: linear-gradient(to bottom, rgb(20 21 25 / 0.78), transparent);
+  padding: 16px 20px;
   pointer-events: none;
 }
 
@@ -116,104 +132,115 @@
 
 .stage-back {
   justify-self: start;
-  padding: 8px 14px;
-  border: 1px solid rgb(241 236 226 / 0.25);
-  border-radius: 999px;
-  background: rgb(28 30 36 / 0.6);
-  font-size: var(--step--1);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.stage-back:hover {
-  border-color: rgb(241 236 226 / 0.55);
 }
 
 .stage-title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .stage-title h1 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.875rem;
-  font-weight: 900;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72, 'SOFT' 0, 'WONK' 0;
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 
-/* Same LED as the pedal: lights up while your hands are tracked */
-.stage-led {
-  width: 10px;
-  height: 10px;
+/* Lights up in the instrument's colour while your hands are tracked */
+.stage-light {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--led-off);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+  background: rgb(255 255 255 / 0.22);
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
 }
 
-.stage-led.is-on {
-  background: radial-gradient(circle at 40% 35%, #ffd2ca, var(--led-on) 55%);
+.stage-light.is-on {
+  background: var(--light);
   box-shadow:
-    0 0 6px 2px rgb(255 74 61 / 0.7),
-    0 0 18px 5px rgb(255 74 61 / 0.3);
+    0 0 6px 1px color-mix(in oklab, var(--light) 80%, transparent),
+    0 0 18px 4px color-mix(in oklab, var(--light) 35%, transparent);
 }
 
 .stage-meters {
   justify-self: end;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .chip {
-  padding: 5px 11px;
-  border: 1px solid rgb(241 236 226 / 0.16);
-  border-radius: 999px;
-  background: rgb(28 30 36 / 0.7);
-  font-size: var(--step--1);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.chip-button {
-  cursor: pointer;
-}
-
-.chip-button:hover,
-.chip-button[aria-expanded='true'] {
-  border-color: rgb(241 236 226 / 0.45);
-}
-
-/* Same red LED as the pedals, lit when something is slowing tracking down */
+/* Lit when something is slowing tracking down */
 .chip-button[data-warn]::before {
   content: '';
-  display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 7px;
   border-radius: 50%;
-  background: var(--led-on);
-  box-shadow: 0 0 6px 1px rgb(255 74 61 / 0.7);
-  vertical-align: 1px;
+  background: var(--alert);
+  box-shadow: 0 0 6px 1px rgb(255 82 71 / 0.7);
 }
 
-/* Performance details, under the fps chip */
+.chip-button[aria-expanded='true'] {
+  background: var(--pill-hover);
+}
+
+.view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--pill);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.view-switch button {
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: var(--step--1);
+  font-weight: 420;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.view-switch button[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--ink-dark);
+}
+
+.view-switch button:hover:not([aria-checked='true']) {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* ---- Performance details, under the fps chip ---- */
 .perf-panel {
   position: absolute;
-  top: 62px;
+  top: 64px;
   right: 20px;
   width: min(340px, calc(100% - 32px));
-  padding: 14px 16px 16px;
-  border-radius: 12px;
-  background: rgb(28 30 36 / 0.92);
-  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  padding: 16px 18px 18px;
+  border-radius: 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
   font-size: var(--step--1);
 }
 
 .perf-panel dl {
   display: grid;
-  gap: 6px;
+  gap: 7px;
   margin: 0;
 }
 
@@ -229,20 +256,19 @@
 
 .perf-panel dd {
   margin: 0;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .perf-problem,
 .perf-ok {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   line-height: 1.45;
 }
 
 .perf-problem {
-  padding-left: 10px;
-  border-left: 3px solid var(--led-on);
+  padding-left: 12px;
+  border-left: 2px solid var(--alert);
 }
 
 .perf-ok {
@@ -250,78 +276,64 @@
 }
 
 .perf-panel .perf-hide {
-  margin-top: 12px;
-  padding: 5px 12px;
-  font-size: var(--step--1);
+  margin-top: 14px;
 }
 
-/* Loading: a knob sweeping back and forth */
+/* ---- Loading: a ring turning in the instrument's colour ---- */
 .status-loading {
   position: absolute;
   top: 50%;
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 20px 14px 14px;
+  gap: 12px;
+  padding: 12px 20px 12px 14px;
   border-radius: 999px;
-  background: rgb(28 30 36 / 0.82);
-  font-weight: 600;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  font-size: var(--step--1);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
-.loading-knob {
-  position: relative;
-  width: 34px;
-  height: 34px;
+.loading-ring {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid rgb(255 255 255 / 0.18);
+  border-top-color: var(--light);
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #5d6066, #17181b 70%);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.22);
-  animation: knob-sweep 1.4s ease-in-out infinite alternate;
+  animation: turn 900ms linear infinite;
 }
 
-.loading-knob::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 50%;
-  width: 3px;
-  height: 34%;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--enamel);
-}
-
-@keyframes knob-sweep {
-  from {
-    transform: rotate(-135deg);
-  }
+@keyframes turn {
   to {
-    transform: rotate(135deg);
+    transform: rotate(1turn);
   }
 }
 
-/* Problems with the camera or the model */
+/* ---- Problems with the camera or the model ---- */
 .status-card {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(440px, calc(100% - 32px));
-  padding: 22px 24px;
-  border-radius: 14px;
-  border-top: 4px solid var(--enamel);
-  background: rgb(28 30 36 / 0.94);
-  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.7);
+  width: min(460px, calc(100% - 32px));
+  padding: 26px 26px 24px;
+  border-radius: 22px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
   transform: translate(-50%, -50%);
 }
 
 .status-card h2 {
-  margin: 0 0 6px;
+  margin: 0 0 10px;
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: var(--step-3);
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72, 'SOFT' 0, 'WONK' 0;
   line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .status-card p {
@@ -333,82 +345,115 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 20px;
 }
 
-.btn-primary,
-.btn-quiet {
+.status-actions .pill {
   padding: 9px 16px;
-  border-radius: 999px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-primary {
-  border: 0;
-  background: var(--enamel);
-  color: var(--ink-dark);
-}
-
-.btn-quiet {
-  border: 1px solid rgb(241 236 226 / 0.3);
-  background: transparent;
-}
-
-.btn-quiet:hover {
-  border-color: rgb(241 236 226 / 0.6);
 }
 
 .sound-gate {
   position: absolute;
   top: 72px;
   left: 50%;
-  padding: 8px 16px;
-  border: 1px solid var(--enamel);
-  border-radius: 999px;
-  background: rgb(28 30 36 / 0.88);
-  font-size: var(--step--1);
-  font-weight: 600;
   transform: translateX(-50%);
-  cursor: pointer;
-  white-space: nowrap;
 }
 
-/* How to play, along the bottom edge */
-.stage-hint {
+.sound-gate::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--light);
+  box-shadow: 0 0 8px 1px var(--light);
+}
+
+/* ---- How to play: big italic lines along the bottom left. Once your hands
+   are in view it shrinks out of the way (data-compact) ---- */
+.howto {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  padding: 9px 16px;
-  border-radius: 10px;
-  background: rgb(28 30 36 / 0.74);
-  font-size: var(--step--1);
-  text-align: center;
-  transform: translateX(-50%);
+  left: clamp(16px, 2.6vw, 36px);
+  bottom: 24px;
+  width: min(36rem, calc(100% - 32px));
+  isolation: isolate;
+  transform-origin: left bottom;
+  transition:
+    transform 600ms var(--ease-out),
+    opacity 600ms ease;
+  pointer-events: none;
+  text-shadow: 0 1px 18px rgb(0 0 0 / 0.75);
+}
+
+/* A soft dark halo behind the text, so it reads over the instrument too */
+.howto::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -48px -64px -32px -48px;
+  background: radial-gradient(farthest-side at 35% 55%, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.5) 50%, transparent);
   pointer-events: none;
 }
 
-.stage-hint p {
+/* Instruments with a control panel: the text sits just above it. The Stage
+   measures the panel (it's taller with more switches) into --panel-height. */
+.stage[data-controls] .howto {
+  bottom: calc(var(--panel-height, 110px) + 30px);
+}
+
+.howto dl {
+  display: grid;
+  gap: 10px;
   margin: 0;
 }
 
-/* Instruments with a control panel: the hint sits just above it. The Stage
-   measures the panel (it's taller with more switches) into --panel-height. */
-.stage[data-controls] .stage-hint {
-  bottom: calc(var(--panel-height, 110px) + 24px);
+.howto-step {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  align-items: baseline;
+  gap: 16px;
 }
 
-.stage-hint-alt {
+.howto dt {
+  font-size: var(--step--1);
+  color: var(--light);
+  white-space: nowrap;
+}
+
+.howto dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.1vw, 1.875rem);
+  font-style: italic;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72, 'SOFT' 0, 'WONK' 0;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.howto-alt {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 16px;
+  margin: 18px 0 0;
+  font-size: var(--step--1);
+  line-height: 1.4;
   color: var(--ink-soft);
+  transition: opacity 400ms ease;
+}
+
+.howto[data-compact] {
+  opacity: 0.8;
+  transform: scale(0.6);
+}
+
+.howto[data-compact] .howto-alt {
+  opacity: 0;
 }
 
 @media (max-width: 640px) {
   .stage-bar {
     grid-template-columns: auto 1fr;
-    padding: 12px 16px 24px;
+    padding: 12px 14px;
   }
   .stage-title {
     justify-self: end;
@@ -419,17 +464,20 @@
   .stage-meters {
     grid-column: 1 / -1;
     justify-self: start;
+    justify-content: flex-start;
   }
   .perf-panel {
-    top: 100px;
+    top: 104px;
     left: 16px;
     right: 16px;
     width: auto;
   }
   .sound-gate {
-    top: 110px;
-    white-space: normal;
-    width: calc(100% - 32px);
-    text-align: center;
+    top: 112px;
+  }
+  .howto-step,
+  .howto-alt {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 }

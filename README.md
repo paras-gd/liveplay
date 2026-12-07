@@ -1,6 +1,6 @@
 # LivePlay
 
-Play instruments in the air with your webcam. Pick an instrument from a pedalboard, hold your hands
+Play instruments in the air with your webcam. Pick an instrument from the line-up, hold your hands
 up to the camera, and play. Hand tracking and sound run entirely in the browser: no install, no
 controller, and your video never leaves your device.
 
@@ -57,19 +57,22 @@ webcam ─▶ <video> ─▶ MediaPipe Hand Landmarker ─▶ 21 points per hand
 | Face tracking  | [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) (flute only) |
 | Sound          | [Tone.js](https://tonejs.github.io) on the Web Audio API                                 |
 | AR overlay     | HTML Canvas 2D                                                                           |
-| UI             | React 19, plain CSS with design tokens                                                   |
+| UI             | React 19, plain CSS with design tokens, SVG drawings, View Transitions                   |
+| Type           | [Fraunces](https://fonts.google.com/specimen/Fraunces) and [Hanken Grotesk](https://fonts.google.com/specimen/Hanken+Grotesk) (Google Fonts) |
 | Build          | Vite                                                                                     |
 
 ## Project layout
 
 ```
 src/
-  App.jsx                  hash router: pedalboard ↔ stage
+  App.jsx                  hash router: home ↔ stage
+  transitions.js           the circle transition between pages
   data/instruments.js      the instrument catalog
+  styles/tokens.css        every colour, font and size
   components/
-    Pedalboard.jsx         the dashboard
-    Pedal.jsx              one instrument pedal
-    Stage.jsx              play screen: camera, tracking, render loop, HUD
+    Home.jsx               the home page: headline and the line-up of instruments
+    InstrumentArt.jsx      the six instrument drawings (SVG) and their animations
+    Stage.jsx              play screen: camera, tracking, render loop, HUD, how to play
     ControlPanel.jsx       knobs, switches and presets for an instrument
   vision/
     camera.js              webcam access
@@ -109,6 +112,7 @@ Each build step has a write-up explaining how it works:
 4. [Violin](docs/learn/04-violin.md)
 5. [Flute](docs/learn/05-flute.md)
 6. [Synth, and why it felt laggy](docs/learn/06-synth-and-smoothness.md)
+7. [A new look](docs/learn/07-a-new-look.md)
 
 ## Credits
 

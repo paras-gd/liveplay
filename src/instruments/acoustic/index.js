@@ -25,7 +25,7 @@ export function create() {
       tuners: 'rgba(218, 222, 228, 0.95)',
       woundStrings: 4, // phosphor-bronze wound strings
       woundString: 'rgba(214, 176, 120, 0.95)',
-      accent: 'rgb(47, 138, 94)', // the acoustic pedal's green
+      accent: 'rgb(47, 138, 94)', // the acoustic guitar's green
     },
     controls: {
       knobs: ACOUSTIC_KNOBS,

@@ -182,7 +182,7 @@ function drawChordInfo(ctx, g, chords, current, muted, accent) {
 
   const label = g.toScreen(g.nutU - 0.1 * L, -0.085 * L);
   ctx.textAlign = 'center';
-  ctx.font = `900 ${Math.round(0.07 * L)}px "Big Shoulders Display", system-ui, sans-serif`;
+  ctx.font = `400 ${Math.round(0.07 * L)}px Fraunces, Georgia, serif`;
   ctx.lineWidth = 4;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
@@ -196,7 +196,7 @@ function drawChordInfo(ctx, g, chords, current, muted, accent) {
     ...chords.map((chord, i) => [`${i + 1}`, chord.name, !muted && i === current]),
     ['Fist', 'mute', muted],
   ];
-  ctx.font = '600 13px "Instrument Sans", system-ui, sans-serif';
+  ctx.font = '600 13px "Hanken Grotesk", system-ui, sans-serif';
   const stepU = (px) => px / Math.abs(g.du.x); // how far along u moves the chip px to the right
   let left = g.nutU - 0.01 * L;
   for (const [key, chordName, active] of chips) {

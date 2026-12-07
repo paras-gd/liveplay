@@ -304,7 +304,7 @@ function drawKick(ctx, p, kit, flash) {
 
   // Our name on the front head, like a band's logo
   ctx.fillStyle = 'rgba(28, 30, 36, 0.82)';
-  ctx.font = `900 ${Math.round(r * 0.3)}px "Big Shoulders Display", system-ui, sans-serif`;
+  ctx.font = `italic 300 ${Math.round(r * 0.3)}px Fraunces, Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('LivePlay', cx, cy - r * 0.06);
@@ -365,7 +365,7 @@ function drawKeyCap(ctx, p) {
   ctx.roundRect(x - size / 2, y - size / 2, size, size, 4);
   ctx.fill();
   ctx.stroke();
-  ctx.font = '600 11px "Instrument Sans", system-ui, sans-serif';
+  ctx.font = '600 11px "Hanken Grotesk", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgb(241, 236, 226)';
