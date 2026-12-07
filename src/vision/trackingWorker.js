@@ -3,13 +3,16 @@ import { faceOptions, handOptions } from './models.js';
 
 // Hand and face tracking, running in a background thread (a Web Worker).
 //
-// Finding hands takes about 10 ms per camera frame, and the face another 4.
-// On the page's main thread that work blocks drawing: at 144 frames a second
-// a frame only has 7 ms, so every camera frame made the picture skip. Here it
-// runs alongside, and the page keeps drawing while the models think.
+// Finding hands takes about 12 ms per camera frame. On the page's main thread
+// that work blocks drawing: at 144 frames a second a frame only has 7 ms, so
+// every camera frame made the picture skip. Here it runs alongside, and the
+// page keeps drawing while the models think.
+//
+// The hands are sent back as soon as they're found, before the face (when
+// asked for) is tracked, so a face never delays your hands.
 //
 // Messages in:   init { delegate }   face   detect { image, time, face }
-// Messages out:  ready { delegate }  faceReady   result { ... }   error { message }
+// Messages out:  ready { delegate }   faceReady   result { hands }   face { face }   error
 
 // MediaPipe's runtime, in the build made for module workers
 const base = new URL(import.meta.env.BASE_URL, self.location.origin);
@@ -60,29 +63,29 @@ function nextTimestamp(time) {
 }
 
 function detect({ image, time, face: wantFace }) {
-  const started = performance.now();
-  const timestamp = nextTimestamp(time);
-  const handResult = hands.detectForVideo(image, timestamp);
-  const handMs = performance.now() - started;
-  let faceResult = null;
-  let faceMs = 0;
-  if (wantFace && face) {
-    const faceStarted = performance.now();
-    faceResult = face.detectForVideo(image, timestamp);
-    faceMs = performance.now() - faceStarted;
+  try {
+    const timestamp = nextTimestamp(time);
+    const started = performance.now();
+    const handResult = hands.detectForVideo(image, timestamp);
+    self.postMessage({
+      type: 'result',
+      time,
+      hands: { landmarks: handResult.landmarks, handedness: handResult.handedness },
+      handMs: performance.now() - started,
+    });
+    if (wantFace && face) {
+      const faceStarted = performance.now();
+      const faceResult = face.detectForVideo(image, timestamp);
+      self.postMessage({
+        type: 'face',
+        time,
+        face: { faceLandmarks: faceResult.faceLandmarks, faceBlendshapes: faceResult.faceBlendshapes },
+        faceMs: performance.now() - faceStarted,
+      });
+    }
+  } finally {
+    image.close();
   }
-  image.close();
-  self.postMessage({
-    type: 'result',
-    time,
-    hands: { landmarks: handResult.landmarks, handedness: handResult.handedness },
-    face: faceResult && {
-      faceLandmarks: faceResult.faceLandmarks,
-      faceBlendshapes: faceResult.faceBlendshapes,
-    },
-    handMs,
-    faceMs,
-  });
 }
 
 self.onmessage = async ({ data }) => {

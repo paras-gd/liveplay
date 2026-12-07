@@ -13,7 +13,7 @@ controller, and your video never leaves your device.
 | --------------- | ------------------------------------------------------- | ------------- |
 | Drum kit        | Touch the drums with your index fingertips              | Playable      |
 | Electric guitar | Raised fingers pick the chord, the other hand strums    | Playable      |
-| Acoustic guitar | Same as the electric: real guitar recordings, a capo    | Playable      |
+| Acoustic guitar | Same as the electric, with a capo                       | Playable      |
 | Violin          | One hand's height picks the note, the other bows        | Playable      |
 | Flute           | Purse your lips to blow, raised fingers pick the note   | Playable      |
 | Synth           | Pinch for pitch, raise a hand for volume; gestures      | Playable      |
@@ -110,7 +110,7 @@ src/
   audio/sustain.js         held notes from recordings: looping, gliding, vibrato
   instruments/drums/       the drum kit: layout, touch, sounds, drawing
   instruments/guitar/      shared by both guitars: chords, strumming, neck, strings
-  instruments/electric/    electric guitar: solid body and amp simulator
+  instruments/electric/    electric guitar: recorded strings into an amp simulator
   instruments/acoustic/    acoustic guitar: recorded strings, body EQ and capo
   instruments/violin/      violin: note ladder, bow tracking, looping recorded bow strokes
   instruments/flute/       flute: breath from your mouth, finger-count notes
@@ -132,6 +132,7 @@ Each build step has a write-up explaining how it works:
 6. [Synth, and why it felt laggy](docs/learn/06-synth-and-smoothness.md)
 7. [A new look](docs/learn/07-a-new-look.md)
 8. [Phones](docs/learn/08-phones.md)
+9. [Measuring the frame rate, and a real electric guitar](docs/learn/09-measuring-fps-and-a-real-electric.md)
 
 ## Credits
 
@@ -140,6 +141,9 @@ of MP3s was made from the originals.
 
 - Drums: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) by Versilian
   Studios and Karoryfer Samples (`make-drum-samples.mjs`)
+- Electric guitar: an Epiphone "Emily the Strange" played and recorded direct by D. Smolken for
+  [Karoryfer Samples' Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar)
+  (`make-electric-samples.mjs`)
 - Acoustic guitar: a 2017 Martin HD28 recorded by Jeff Learman for the
   [Discord SFZ GM bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank)
   (`make-guitar-samples.mjs`)

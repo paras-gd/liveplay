@@ -89,3 +89,7 @@ stand-in camera. Not yet tried: real phones, where the speed of hand tracking is
    Android phones when you hit a drum.
 3. **Change chords by touch.** The guitars' chord labels are drawn on the canvas. Hit-test them in
    `pointerDown` (in `guitar/instrument.js`) so a tap picks a chord.
+
+## Next step
+
+[Step 9: Measuring the frame rate, and a real electric guitar](09-measuring-fps-and-a-real-electric.md).

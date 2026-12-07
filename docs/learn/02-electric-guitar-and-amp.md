@@ -72,6 +72,9 @@ strum), make a strum.
 
 **Palm muting** (fist) uses a duller filter and stops the note after 90 ms: the metal "chug".
 
+(Since step 9 the strings are recordings of a real electric guitar instead, played into the same
+amp. See [step 9](09-measuring-fps-and-a-real-electric.md).)
+
 ## 6. The amp
 
 `electric/sound.js` follows the same signal path as a real guitar amp:

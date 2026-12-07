@@ -401,7 +401,8 @@ export default function Stage({ instrumentId, onExit }) {
     stats.hands === 0 ? 'No hands in view' : stats.hands === 1 ? '1 hand' : '2 hands';
 
   const graphics = getGraphicsInfo();
-  const problems = tracking ? findProblems(stats, graphics) : [];
+  const onBattery = useOnBattery();
+  const problems = tracking ? findProblems(stats, graphics, onBattery) : [];
   const problemKey = problems.map((p) => p.id).join();
 
   // Open the performance panel by itself when something new is holding
@@ -565,6 +566,32 @@ const SMALL_SCREEN = '(max-width: 760px), (max-height: 500px)';
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const PHONE_STEP = ['Phone', 'Prop it up so both hands are free.'];
 
+// True while a laptop runs on its battery (where the browser says: Chrome
+// and Edge do)
+function useOnBattery() {
+  const [onBattery, setOnBattery] = useState(false);
+  useEffect(() => {
+    if (!navigator.getBattery) return undefined;
+    let battery = null;
+    let gone = false;
+    const update = () => setOnBattery(!battery.charging);
+    navigator.getBattery().then(
+      (found) => {
+        if (gone) return;
+        battery = found;
+        update();
+        battery.addEventListener('chargingchange', update);
+      },
+      () => {},
+    );
+    return () => {
+      gone = true;
+      battery?.removeEventListener('chargingchange', update);
+    };
+  }, []);
+  return onBattery;
+}
+
 function useMediaQuery(query) {
   const [matches, setMatches] = useState(() => matchMedia(query).matches);
   useEffect(() => {
@@ -675,12 +702,14 @@ const EMPTY_STATS = {
   drawMs: 0,
   cameraSlow: false,
   trackingSlow: false,
+  screenCapped: false,
 };
 
 // Counts what happens in the render loop and turns it into per-second rates.
 function createMeter() {
   let slowCameraReads = 0;
   let slowTrackingReads = 0;
+  let cappedReads = 0;
   const meter = {
     since: performance.now(),
     cameraFrames: 0,
@@ -700,17 +729,21 @@ function createMeter() {
       // Only call something slow once it has stayed slow for two seconds.
       slowCameraReads = cameraFps > 0 && cameraFps < 20 ? slowCameraReads + 1 : 0;
       slowTrackingReads = behind ? slowTrackingReads + 1 : 0;
+      // A screen stuck at about 30 frames a second: a power saver at work
+      const screenFps = Math.round(meter.screenFrames / seconds);
+      cappedReads = screenFps >= 24 && screenFps <= 33 ? cappedReads + 1 : 0;
       const stats = {
         hands,
         trackFps,
         cameraFps,
-        screenFps: Math.round(meter.screenFrames / seconds),
+        screenFps,
         detectMs,
         faceMs: meter.detections ? Math.round(meter.faceMs / meter.detections) : 0,
         face,
         drawMs: meter.screenFrames ? Math.round((meter.drawMs / meter.screenFrames) * 10) / 10 : 0,
         cameraSlow: slowCameraReads >= 4,
         trackingSlow: slowTrackingReads >= 4,
+        screenCapped: cappedReads >= 4,
       };
       Object.assign(meter, {
         since: now,
@@ -732,8 +765,14 @@ function sameStats(a, b) {
 }
 
 // Things that make tracking slow, each with what to do about it.
-function findProblems(stats, graphics) {
+function findProblems(stats, graphics, onBattery) {
   const problems = [];
+  if (stats.screenCapped && onBattery) {
+    problems.push({
+      id: 'battery',
+      text: 'On battery, this device’s power saving holds the screen to about 30 frames a second. Plug in the charger, or turn power saving off (in Chrome on a computer: Settings, then Performance, then Energy Saver).',
+    });
+  }
   if (graphics.software) {
     problems.push({
       id: 'software',
