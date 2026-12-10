@@ -1,0 +1,1 @@
+var e=[[5,6,8],[9,10,12],[13,14,16],[17,18,20]],t=0,n=(e,t)=>Math.hypot(e.x-t.x,e.y-t.y);function r(r){let i=r[t];return e.map(([,e,t])=>n(i,r[t])>n(i,r[e])*1.15)}export{r as t};
