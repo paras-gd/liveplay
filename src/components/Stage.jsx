@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getInstrument } from '../data/instruments.js';
 import { requestCamera, stopCamera } from '../vision/camera.js';
-import { getTracking } from '../vision/tracking.js';
+import { getTracking, watchTrackingProgress } from '../vision/tracking.js';
 import { getGraphicsInfo } from '../vision/graphics.js';
 import { coverTransform, toViewFace, toViewHands } from '../vision/coords.js';
 import { drawHands, drawMouth } from '../vision/drawHands.js';
@@ -36,6 +36,7 @@ export default function Stage({ instrumentId, onExit }) {
   const [camera, setCamera] = useState('starting');
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [tracker, setTracker] = useState('loading');
+  const [trackerError, setTrackerError] = useState(null);
   const [faceTracker, setFaceTracker] = useState(meta.face ? 'loading' : 'off');
   const [panelDismissed, setPanelDismissed] = useState(false);
   const [stats, setStats] = useState(EMPTY_STATS);
@@ -118,7 +119,9 @@ export default function Stage({ instrumentId, onExit }) {
       })
       .catch((err) => {
         console.error('Hand tracking failed to load', err);
-        if (!cancelled) setTracker('failed');
+        if (cancelled) return;
+        setTrackerError(String(err?.message ?? err));
+        setTracker('failed');
       });
     return () => {
       cancelled = true;
@@ -496,6 +499,7 @@ export default function Stage({ instrumentId, onExit }) {
         <StatusPanel
           camera={camera}
           tracker={tracker}
+          trackerError={trackerError}
           faceTracker={faceTracker}
           onRetry={() => setCameraAttempt((n) => n + 1)}
           onDismiss={() => setPanelDismissed(true)}
@@ -850,7 +854,8 @@ const CAMERA_PROBLEMS = {
   },
 };
 
-function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
+function StatusPanel({ camera, tracker, trackerError, faceTracker, onRetry, onDismiss }) {
+  const byHand = TOUCH ? 'Play by touch' : 'Play with mouse and keys';
   if (camera === 'starting') return <Loading text="Starting camera" />;
 
   const problem = CAMERA_PROBLEMS[camera];
@@ -858,7 +863,9 @@ function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
     return (
       <div className="status-card" role="alert">
         <h2>{problem.title}</h2>
-        <p>{problem.body} You can still play with the mouse and keys.</p>
+        <p>
+          {problem.body} You can still play {TOUCH ? 'by touch' : 'with the mouse and keys'}.
+        </p>
         <div className="status-actions">
           {camera !== 'unsupported' && (
             <button type="button" className="pill pill-solid" onClick={onRetry}>
@@ -866,14 +873,14 @@ function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
             </button>
           )}
           <button type="button" className="pill" onClick={onDismiss}>
-            Play with mouse and keys
+            {byHand}
           </button>
         </div>
       </div>
     );
   }
 
-  if (tracker === 'loading') return <Loading text="Loading hand tracking" />;
+  if (tracker === 'loading') return <TrackingLoading />;
   if (tracker === 'failed') {
     return (
       <div className="status-card" role="alert">
@@ -882,12 +889,13 @@ function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
           The hand model downloads from Google the first time you play. Check your connection,
           then reload the page.
         </p>
+        {trackerError && <p className="status-detail">{trackerError}</p>}
         <div className="status-actions">
           <button type="button" className="pill pill-solid" onClick={() => window.location.reload()}>
             Reload
           </button>
           <button type="button" className="pill" onClick={onDismiss}>
-            Play with mouse and keys
+            {byHand}
           </button>
         </div>
       </div>
@@ -895,6 +903,42 @@ function StatusPanel({ camera, tracker, faceTracker, onRetry, onDismiss }) {
   }
   if (faceTracker === 'loading') return <Loading text="Loading face tracking" />;
   return null;
+}
+
+// While hand tracking loads: how far the download has got, then which step
+// of setting up it's on, with the seconds counting once a step takes a while
+// (so a slow phone looks busy, not stuck)
+const LOADING_STEPS = {
+  start: 'Starting hand tracking',
+  warmup: 'Setting up your graphics chip',
+  fallback: 'Trying another way to start hand tracking',
+};
+
+function TrackingLoading() {
+  const [progress, setProgress] = useState({ step: 'download', share: 0 });
+  const [since, setSince] = useState(() => performance.now());
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    let step = null;
+    return watchTrackingProgress((next) => {
+      if (next.step !== step) {
+        step = next.step;
+        setSince(performance.now());
+      }
+      setProgress(next);
+    });
+  }, []);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.floor((performance.now() - since) / 1000);
+  let text = LOADING_STEPS[progress.step] + (seconds >= 5 ? ` (${seconds} s)` : '');
+  if (progress.step === 'download') text = `Downloading hand tracking, ${Math.round(progress.share * 100)}%`;
+  // The first time, a phone's graphics chip can take a minute to compile
+  // MediaPipe's programs
+  else if (progress.step === 'warmup' && seconds >= 15) text += '. This can take a minute on a phone.';
+  return <Loading text={text} />;
 }
 
 function Loading({ text }) {

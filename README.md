@@ -132,7 +132,7 @@ Each build step has a write-up explaining how it works:
 6. [Synth, and why it felt laggy](docs/learn/06-synth-and-smoothness.md)
 7. [A new look](docs/learn/07-a-new-look.md)
 8. [Phones](docs/learn/08-phones.md)
-9. [Measuring the frame rate, and a real electric guitar](docs/learn/09-measuring-fps-and-a-real-electric.md)
+9. [Measuring the frame rate, a real electric guitar, and loading on phones](docs/learn/09-measuring-fps-and-a-real-electric.md)
 
 ## Credits
 

@@ -1,5 +1,13 @@
+import { statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+
+// The size of MediaPipe's runtime (the .wasm file the tracking worker loads),
+// for the loading percentage. The server may send it compressed, so the
+// download itself can't say how big it is.
+const RUNTIME = '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm';
+const runtimeBytes = statSync(fileURLToPath(new URL(`./node_modules/${RUNTIME}`, import.meta.url))).size;
 
 // Vite is the dev server and bundler. `npm run dev` serves the app with
 // instant reloads; `npm run build` produces static files in /dist that any
@@ -13,4 +21,5 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   // The tracking worker is an ES module (it imports MediaPipe)
   worker: { format: 'es' },
+  define: { __RUNTIME_BYTES__: runtimeBytes },
 });

@@ -1,4 +1,4 @@
-# Step 9: Measuring the frame rate, and a real electric guitar
+# Step 9: Measuring the frame rate, a real electric guitar, and loading on phones
 
 Two things in this step: finding out, with numbers, what still made LivePlay feel slow (and
 whether the new look from step 7 was to blame), and replacing the electric guitar's synthesized
@@ -120,6 +120,38 @@ through the amp with both:
 
 Real strings also **ring longer**: on Clean, 1.5 s after a strum the new ones are 7 dB louder
 than the synthesized ones, which faded faster than a real string does.
+
+## 7. Phones stuck on "Loading hand tracking"
+
+On a phone, LivePlay sat on "Loading hand tracking" and never started. Two things can look exactly
+like that, and the old message couldn't tell them apart:
+
+- **A slow download.** About 12 MB arrives the first time: the hand model (7.8 MB) and MediaPipe's
+  runtime (4.2 MB compressed).
+- **A slow or silent graphics chip.** The first detection compiles MediaPipe's programs for the
+  graphics chip. On this laptop, with a fresh browser, that alone took 10 to 12 seconds; a phone
+  can take a minute. And if a phone's graphics never answer inside the background thread, the
+  page waited forever, because nothing reported an error.
+
+What changed:
+
+- **The page downloads the model and runtime itself**, counting the bytes, and hands them to the
+  worker (MediaPipe accepts a model as bytes: `modelAssetBuffer`). The message shows
+  "Downloading hand tracking, 45%". GitHub Pages sends the runtime compressed, so its real size is
+  measured when the app is built (`__RUNTIME_BYTES__` in `vite.config.js`).
+- **Each step is reported**: starting, then setting up the graphics chip, with the seconds
+  counting once a step takes a while, and a note that it can take a minute on a phone.
+- **Nothing waits forever.** If the worker stays silent too long at a step (30 s starting, 60 s on
+  the graphics chip), it's dropped and tracking starts again on the phone's CPU, still in the
+  background. If that fails too, on the page's own thread. A promise MediaPipe drops without
+  handling is now reported instead of failing in silence.
+- **Errors say what happened**, in small print on the "Hand tracking didn't load" card, such as
+  "Couldn't download hand_landmarker.task: Failed to fetch".
+
+Tested in a headless Chrome pretending to be a phone (small screen, touch, phone browser, a 4G
+connection): normal loading; a background thread that never starts (the debugger keeps it paused:
+after 30 s the CPU took over); and a blocked model download (the error showed within a second).
+Not yet tested on a real phone.
 
 ## Try it yourself
 
